@@ -1722,8 +1722,10 @@ name = "hickeyfield-tauri"
 version = "0.1.5"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "hickeyfield-core",
  "keyring",
+ "objc2",
  "reqwest",
  "rusqlite",
  "serde",
