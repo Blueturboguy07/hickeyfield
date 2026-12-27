@@ -75,9 +75,13 @@ CACHE="${hickeyfield_FFMPEG_CACHE:-${TMPDIR:-/tmp}/hickeyfield-ffmpeg-cache}"
 TARGETS="aarch64-apple-darwin x86_64-pc-windows-msvc"
 
 source_for() {
+  MIRROR=""
   case "$1" in
     aarch64-apple-darwin)
       URL="https://www.osxexperts.net/ffmpeg81arm.zip"
+      # The host went offline in December 2026. The Internet Archive holds the
+      # same file, and both hashes below decide, not the address.
+      MIRROR="https://web.archive.org/web/20260522154101id_/https://www.osxexperts.net/ffmpeg81arm.zip"
       ARCHIVE_SHA="ebb82529562b71170807bbc6b0e7eb4f0b13af8cbb0e085bb9e8f6fe709598ad"
       MEMBER="ffmpeg"
       BINARY_SHA="9a08d61f9328e8164ba560ee7a79958e357307fcfeea6fe626b7d66cdc287028"
@@ -208,7 +212,11 @@ fetch_one() {
     echo "  cached $archive"
   else
     echo "  get   $URL"
-    curl --fail --location --progress-bar --output "$archive.part" "$URL"
+    if ! curl --fail --location --progress-bar --output "$archive.part" "$URL"; then
+      [ -n "$MIRROR" ] || exit 1
+      echo "  get   $MIRROR"
+      curl --fail --location --retry 3 --progress-bar --output "$archive.part" "$MIRROR"
+    fi
     mv "$archive.part" "$archive"
   fi
 
@@ -233,11 +241,15 @@ fetch_one() {
   # Windows reader is likely to have — ships no unzip, so this script could
   # never fetch its own Windows sidecar on Windows. Both macOS and Windows 10+
   # ship bsdtar as `tar`, and it reads zip archives and single members happily.
+  # In Git Bash plain `tar` is GNU tar, so ask for the Windows one by its path.
+  local bsdtar="tar"
+  [ -x /c/Windows/System32/tar.exe ] && bsdtar=/c/Windows/System32/tar.exe
   if command -v unzip >/dev/null 2>&1; then
     unzip -q -o "$archive" "$MEMBER" -d "$CACHE/x-$target"
-  elif tar --version 2>/dev/null | grep -qi bsdtar; then
-    mkdir -p "$CACHE/x-$target"
-    tar -xf "$archive" -C "$CACHE/x-$target" "$MEMBER"
+  elif "$bsdtar" --version 2>/dev/null | grep -qi bsdtar; then
+    # From inside the folder: the Windows tar does not know paths such as /tmp.
+    cp "$archive" "$CACHE/x-$target/archive.zip"
+    (cd "$CACHE/x-$target" && "$bsdtar" -xf archive.zip "$MEMBER" && rm archive.zip)
   else
     echo "  FAIL  need unzip or bsdtar to unpack $archive" >&2
     exit 1

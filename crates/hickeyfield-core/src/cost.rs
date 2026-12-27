@@ -239,7 +239,7 @@ impl CostModel {
             }
 
             CostModel::PerMegapixel { usd, first_usd } => {
-                let mp = b.megapixels.or_else(|| match (b.width, b.height) {
+                let mp = b.megapixels.or(match (b.width, b.height) {
                     (Some(w), Some(h)) => Some((w as f64 * h as f64) / 1_000_000.0),
                     _ => None,
                 })?;

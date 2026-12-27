@@ -335,7 +335,7 @@ impl TimeoutPolicy {
 
     /// Output pixels relative to a 720p frame, never below 1.0.
     fn resolution_factor(work: &Billable) -> f64 {
-        let mp = work.megapixels.or_else(|| match (work.width, work.height) {
+        let mp = work.megapixels.or(match (work.width, work.height) {
             (Some(w), Some(h)) => Some((w as f64 * h as f64) / 1_000_000.0),
             _ => None,
         });
