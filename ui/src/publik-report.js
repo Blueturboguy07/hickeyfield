@@ -10,7 +10,7 @@
     pictures: 'Screenshots (optional)', picture: 'Screenshot', add: 'Add Screenshot', remove: 'Remove Screenshot', badPicture: 'This picture does not open.',
     email: 'Email (optional)', emailHint: 'We write to you when it is fixed', badEmail: 'Check the email address.',
     also: 'Also sent:', key: 'The publik key of this app goes with it too, if there is one. When you are signed in, we can then answer to your publik account.', send: 'Send Report', sending: 'Sending...', sent: 'Report sent', thanks: 'Thank you. It is now with the people who build {app}.', done: 'Done',
-    failed: 'The report was not sent. Check your internet connection and try again.', kept: 'Your text stays here.',
+    failed: 'The report did not go out. Connect this computer to the internet, then send it again.', kept: 'Your text stays here.',
   }
   const LIGHT = { bg: '#ffffff', surface: '#f0f1f3', text: '#111317', muted: '#5d6673', line: '#c4c9d0', warn: '#a34700' }
   const DARK = { bg: '#0e0f11', surface: '#1c1e21', text: '#f2f4f7', muted: '#98a2b0', line: '#3d4147', warn: '#ffaf13' }
