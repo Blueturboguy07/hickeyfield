@@ -10,7 +10,10 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use reqwest::multipart::{Form, Part};
 use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Window, WindowEvent};
+use tauri::{
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Window,
+    WindowEvent,
+};
 
 /// The words of the button in the sign-in dialog and of the menu items.
 pub const BUTTON: &str = "Report a Bug";
@@ -34,11 +37,17 @@ pub struct Report {
 pub async fn publik_report(report: Report) -> serde_json::Value {
     let url = format!("{}/api/report", publik::origin());
     let key = publik::read_credential().and_then(|c| c["key"].as_str().map(String::from));
-    send(&url, key, report).await.unwrap_or_else(|_| serde_json::json!({ "ok": false }))
+    send(&url, key, report)
+        .await
+        .unwrap_or_else(|_| serde_json::json!({ "ok": false }))
 }
 
 /// The publik key of this computer goes with the report, when there is one. A bad key never stops a report.
-async fn send(url: &str, key: Option<String>, report: Report) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
+async fn send(
+    url: &str,
+    key: Option<String>,
+    report: Report,
+) -> Result<serde_json::Value, Box<dyn std::error::Error + Send + Sync>> {
     let mut form = Form::new()
         .text("appSlug", publik::APP_SLUG)
         .text("surface", "in_app")
@@ -49,10 +58,15 @@ async fn send(url: &str, key: Option<String>, report: Report) -> Result<serde_js
         form = form.text("email", report.email);
     }
     for (i, picture) in report.screenshots.iter().take(3).enumerate() {
-        let part = Part::bytes(STANDARD.decode(picture)?).file_name(format!("screenshot-{}.jpg", i + 1)).mime_str("image/jpeg")?;
+        let part = Part::bytes(STANDARD.decode(picture)?)
+            .file_name(format!("screenshot-{}.jpg", i + 1))
+            .mime_str("image/jpeg")?;
         form = form.part("screenshots", part);
     }
-    let mut call = reqwest::Client::new().post(url).timeout(Duration::from_secs(60)).multipart(form);
+    let mut call = reqwest::Client::new()
+        .post(url)
+        .timeout(Duration::from_secs(60))
+        .multipart(form);
     if let Some(key) = key {
         call = call.bearer_auth(key);
     }
@@ -73,10 +87,20 @@ pub async fn publik_report_info() -> Info {
         .args(["-n", "kern.osproductversion", "hw.model"])
         .output()
         .ok()
-        .map(|o| format!("macOS {}", String::from_utf8_lossy(&o.stdout).trim().replace('\n', ", ")));
+        .map(|o| {
+            format!(
+                "macOS {}",
+                String::from_utf8_lossy(&o.stdout)
+                    .trim()
+                    .replace('\n', ", ")
+            )
+        });
     #[cfg(not(target_os = "macos"))]
     let os = None;
-    Info { version: publik::APP_VERSION, os }
+    Info {
+        version: publik::APP_VERSION,
+        os,
+    }
 }
 
 /// Must the main window open the page now? True once for each call.
@@ -89,7 +113,11 @@ pub fn publik_report_asked() -> bool {
 #[tauri::command]
 pub fn publik_report_done(window: WebviewWindow) {
     if window.label() == LABEL {
-        let _ = if SIGNED_IN.load(SeqCst) { window.destroy() } else { window.hide() };
+        let _ = if SIGNED_IN.load(SeqCst) {
+            window.destroy()
+        } else {
+            window.hide()
+        };
     }
 }
 
@@ -130,7 +158,10 @@ pub fn open(app: &AppHandle) {
 /// window is closed, or when the sign-in is complete (`done`). Never call it on the main thread.
 pub fn open_and_wait(app: &AppHandle, done: &AtomicBool) {
     open(app);
-    let visible = || app.get_webview_window(LABEL).is_some_and(|w| w.is_visible().unwrap_or(false));
+    let visible = || {
+        app.get_webview_window(LABEL)
+            .is_some_and(|w| w.is_visible().unwrap_or(false))
+    };
     for _ in 0..100 {
         if visible() || done.load(SeqCst) {
             break;
@@ -146,7 +177,10 @@ pub fn open_and_wait(app: &AppHandle, done: &AtomicBool) {
 pub fn passed(app: &AppHandle) {
     SIGNED_IN.store(true, SeqCst);
     // A hidden report window would keep the app alive after its last window.
-    if let Some(window) = app.get_webview_window(LABEL).filter(|w| !w.is_visible().unwrap_or(true)) {
+    if let Some(window) = app
+        .get_webview_window(LABEL)
+        .filter(|w| !w.is_visible().unwrap_or(true))
+    {
         let _ = window.destroy();
     }
 }
@@ -176,7 +210,10 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             None => Menu::default(app)?,
         };
         let item = MenuItem::with_id(app, MENU_ID, BUTTON, true, None::<&str>)?;
-        match menu.get(HELP_SUBMENU_ID).and_then(|help| help.as_submenu().cloned()) {
+        match menu
+            .get(HELP_SUBMENU_ID)
+            .and_then(|help| help.as_submenu().cloned())
+        {
             Some(help) => help.append(&item)?,
             None => menu.append(&Submenu::with_items(app, "Help", true, &[&item])?)?,
         }
@@ -206,12 +243,18 @@ mod tests {
         let url = format!("http://{}/api/report", listener.local_addr().unwrap());
         let got = std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
-            stream.set_read_timeout(Some(Duration::from_millis(500))).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_millis(500)))
+                .unwrap();
             let (mut all, mut buf) = (Vec::new(), [0u8; 4096]);
             while let Ok(n @ 1..) = stream.read(&mut buf) {
                 all.extend_from_slice(&buf[..n]);
             }
-            let _ = write!(stream, "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{answer}", answer.len());
+            let _ = write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{answer}",
+                answer.len()
+            );
             String::from_utf8_lossy(&all).into_owned()
         });
         (url, got)
@@ -219,19 +262,40 @@ mod tests {
 
     #[test]
     fn a_report_carries_the_fields_the_picture_and_the_key() {
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-        let report = || Report { description: "The button does nothing.".into(), email: "a@b.co".into(), screenshots: vec![STANDARD.encode("JPEG")] };
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let report = || Report {
+            description: "The button does nothing.".into(),
+            email: "a@b.co".into(),
+            screenshots: vec![STANDARD.encode("JPEG")],
+        };
         let (url, got) = one_call(r#"{"ok":true,"statusPath":"/reports/1"}"#);
-        let answer = rt.block_on(send(&url, Some("pk_test".into()), report())).unwrap();
+        let answer = rt
+            .block_on(send(&url, Some("pk_test".into()), report()))
+            .unwrap();
         assert_eq!(answer["ok"], true);
         let got = got.join().unwrap();
         assert!(got.starts_with("POST /api/report HTTP/1.1"));
         assert!(got.to_lowercase().contains("authorization: bearer pk_test"));
-        for (name, value) in [("appSlug", publik::APP_SLUG), ("surface", "in_app"), ("platform", std::env::consts::OS), ("appVersion", publik::APP_VERSION), ("description", "The button does nothing."), ("email", "a@b.co")] {
-            assert!(got.contains(&format!("name=\"{name}\"\r\n\r\n{value}\r\n")), "{name}: {got}");
+        for (name, value) in [
+            ("appSlug", publik::APP_SLUG),
+            ("surface", "in_app"),
+            ("platform", std::env::consts::OS),
+            ("appVersion", publik::APP_VERSION),
+            ("description", "The button does nothing."),
+            ("email", "a@b.co"),
+        ] {
+            assert!(
+                got.contains(&format!("name=\"{name}\"\r\n\r\n{value}\r\n")),
+                "{name}: {got}"
+            );
         }
         assert!(got.contains("name=\"screenshots\"; filename=\"screenshot-1.jpg\"\r\nContent-Type: image/jpeg\r\n\r\nJPEG"));
         // Nobody answers: an error, so the page says that the report was not sent.
-        assert!(rt.block_on(send("http://127.0.0.1:1/api/report", None, report())).is_err());
+        assert!(rt
+            .block_on(send("http://127.0.0.1:1/api/report", None, report()))
+            .is_err());
     }
 }

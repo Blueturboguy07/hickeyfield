@@ -10,7 +10,9 @@ use crate::publik_report;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 use tauri_plugin_opener::OpenerExt;
 
 /// One native message dialog per screen: `screen.title`, `screen.body` and `screen.note`, with
@@ -24,8 +26,14 @@ impl GateUi for DialogUi {
     fn show(&mut self, s: &Screen, done: Arc<AtomicBool>) -> Option<&'static str> {
         // The person who cannot sign in must be able to report that: each screen has one more button.
         let buttons = match s.buttons.as_slice() {
-            [(_, a), (_, b)] => MessageDialogButtons::YesNoCancelCustom(a.to_string(), b.to_string(), publik_report::BUTTON.into()),
-            [(_, a)] => MessageDialogButtons::OkCancelCustom(a.to_string(), publik_report::BUTTON.into()),
+            [(_, a), (_, b)] => MessageDialogButtons::YesNoCancelCustom(
+                a.to_string(),
+                b.to_string(),
+                publik_report::BUTTON.into(),
+            ),
+            [(_, a)] => {
+                MessageDialogButtons::OkCancelCustom(a.to_string(), publik_report::BUTTON.into())
+            }
             _ => MessageDialogButtons::Ok,
         };
         let detail = match s.note {
@@ -50,7 +58,11 @@ impl GateUi for DialogUi {
                 return None; // closed another way: the gate shows the screen again
             };
             if label != publik_report::BUTTON {
-                return s.buttons.iter().find(|(_, text)| *text == label).map(|(id, _)| *id);
+                return s
+                    .buttons
+                    .iter()
+                    .find(|(_, text)| *text == label)
+                    .map(|(id, _)| *id);
             }
             publik_report::open_and_wait(&self.app, &done);
             if done.load(Ordering::SeqCst) {

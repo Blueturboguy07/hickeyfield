@@ -34,15 +34,28 @@ pub fn install(open: fn()) -> bool {
     unsafe {
         let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
         let delegate: *mut AnyObject = msg_send![app, delegate];
-        let Some(object) = delegate.as_ref() else { return false };
+        let Some(object) = delegate.as_ref() else {
+            return false;
+        };
         let class = object.class() as *const AnyClass as *mut AnyClass;
-        let menu_fn = std::mem::transmute::<extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> *mut AnyObject, Imp>(dock_menu);
-        let press_fn = std::mem::transmute::<extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject), Imp>(pressed);
-        if OPEN.set(open).is_err() || !ffi::class_addMethod(class, sel!(applicationDockMenu:), menu_fn, c"@@:@".as_ptr()).as_bool() {
+        let menu_fn = std::mem::transmute::<
+            extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> *mut AnyObject,
+            Imp,
+        >(dock_menu);
+        let press_fn = std::mem::transmute::<
+            extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject),
+            Imp,
+        >(pressed);
+        if OPEN.set(open).is_err()
+            || !ffi::class_addMethod(class, sel!(applicationDockMenu:), menu_fn, c"@@:@".as_ptr())
+                .as_bool()
+        {
             return false;
         }
         ffi::class_addMethod(class, sel!(publikReportABug:), press_fn, c"v@:@".as_ptr());
-        let text = |t: &std::ffi::CStr| -> *mut AnyObject { msg_send![class!(NSString), stringWithUTF8String: t.as_ptr()] };
+        let text = |t: &std::ffi::CStr| -> *mut AnyObject {
+            msg_send![class!(NSString), stringWithUTF8String: t.as_ptr()]
+        };
         let menu: *mut AnyObject = msg_send![class!(NSMenu), new];
         let item: *mut AnyObject = msg_send![menu, addItemWithTitle: text(c"Report a Bug"), action: sel!(publikReportABug:), keyEquivalent: text(c"")];
         let _: () = msg_send![item, setTarget: delegate];
