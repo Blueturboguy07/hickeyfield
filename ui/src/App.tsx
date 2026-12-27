@@ -56,6 +56,7 @@ import { Onboarding } from "./components/Onboarding";
 import { Settings } from "./components/Settings";
 import { ConfirmDelete } from "./components/ConfirmDelete";
 import { SettingsIcon } from "./components/Icons";
+import { visit } from "./report";
 import "./app.css";
 
 const DEFAULT_SETTINGS: GenSettings = {
@@ -496,6 +497,14 @@ export default function App() {
     setOverlay(null);
   }, []);
 
+  // "Report a Bug": the button stands directly left of Settings.
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => PublikReport.mount({ before: settingsButton.current }), []);
+  useEffect(() => visit(overlay ?? "studio"), [overlay]);
+  useEffect(() => {
+    if (submitError) PublikReport.note(submitError);
+  }, [submitError]);
+
   return (
     <div className="shell">
       <header className="titlebar" data-tauri-drag-region>
@@ -508,6 +517,7 @@ export default function App() {
             {isDesktop() ? "Desktop" : "Browse mode · sample data"}
           </span>
           <button
+            ref={settingsButton}
             type="button"
             className="btn btn-icon btn-ghost titlebar-action"
             aria-label="Settings"

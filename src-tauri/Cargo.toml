@@ -33,6 +33,8 @@ thiserror.workspace = true
 tokio.workspace = true
 reqwest.workspace = true
 tracing = "0.1"
+# "Report a Bug" (src/publik_report.rs): the pictures arrive as base64.
+base64 = "0.22"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # keyring 4 split the platform backends into separate store crates; the default
 # `v1` feature pulls in Apple Keychain, Windows Credential Manager and
@@ -43,6 +45,10 @@ keyring = "4"
 rusqlite = { version = "0.41", features = ["bundled", "serde_json"] }
 # The publik module (src/publik.rs): a UUID v4 per install. Already in the tree through tauri.
 uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# "Report a Bug" in the Dock menu (src/publik_dock.rs). Already in the build through tauri.
+objc2 = "0.6"
 
 [dev-dependencies]
 # The daily-check test in src/updates.rs runs the schedule on tokio's paused clock. No new crate:

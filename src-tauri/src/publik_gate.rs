@@ -6,10 +6,13 @@
 //! other way past it. `PUBLIK_SELF_TEST=1` makes the module print its one line and exit instead.
 
 use crate::publik::{self, GateUi, Screen};
+use crate::publik_report;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 use tauri_plugin_opener::OpenerExt;
 
 /// One native message dialog per screen: `screen.title`, `screen.body` and `screen.note`, with
@@ -21,33 +24,50 @@ struct DialogUi {
 
 impl GateUi for DialogUi {
     fn show(&mut self, s: &Screen, done: Arc<AtomicBool>) -> Option<&'static str> {
+        // The person who cannot sign in must be able to report that: each screen has one more button.
         let buttons = match s.buttons.as_slice() {
-            [(_, a), (_, b)] => MessageDialogButtons::OkCancelCustom(a.to_string(), b.to_string()),
-            [(_, a)] => MessageDialogButtons::OkCustom(a.to_string()),
+            [(_, a), (_, b)] => MessageDialogButtons::YesNoCancelCustom(
+                a.to_string(),
+                b.to_string(),
+                publik_report::BUTTON.into(),
+            ),
+            [(_, a)] => {
+                MessageDialogButtons::OkCancelCustom(a.to_string(), publik_report::BUTTON.into())
+            }
             _ => MessageDialogButtons::Ok,
         };
         let detail = match s.note {
             Some(note) => format!("{}\n\n{note}", s.body),
             None => s.body.clone(),
         };
-        let first = self
-            .app
-            .dialog()
-            .message(detail)
-            .title(s.title)
-            .kind(MessageDialogKind::Info)
-            .buttons(buttons)
-            .blocking_show();
-        // The poll saw the sign-in (or the plan) while the dialog was open: the press only
-        // closed it, so the gate reads the wallet again instead of opening the browser twice.
-        if done.load(Ordering::SeqCst) {
-            return None;
-        }
-        match (first, s.buttons.as_slice()) {
-            (true, [(id, _), ..]) => Some(*id),
-            (false, [_, (id, _)]) => Some(*id),
-            // A one-button screen closed another way (Escape): the gate shows it again.
-            _ => None,
+        loop {
+            let pressed = self
+                .app
+                .dialog()
+                .message(detail.clone())
+                .title(s.title)
+                .kind(MessageDialogKind::Info)
+                .buttons(buttons.clone())
+                .blocking_show_with_result();
+            // The poll saw the sign-in while the dialog was open: the press only
+            // closed it, so the gate reads the wallet again instead of opening the browser twice.
+            if done.load(Ordering::SeqCst) {
+                return None;
+            }
+            let MessageDialogResult::Custom(label) = pressed else {
+                return None; // closed another way: the gate shows the screen again
+            };
+            if label != publik_report::BUTTON {
+                return s
+                    .buttons
+                    .iter()
+                    .find(|(_, text)| *text == label)
+                    .map(|(id, _)| *id);
+            }
+            publik_report::open_and_wait(&self.app, &done);
+            if done.load(Ordering::SeqCst) {
+                return None;
+            }
         }
     }
 
@@ -82,6 +102,7 @@ pub fn run(app: AppHandle) {
 }
 
 fn show_main(app: &AppHandle) {
+    publik_report::passed(app);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.set_focus();

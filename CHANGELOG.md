@@ -4,6 +4,13 @@ Each release has a `## <version>` section. `scripts/publik-release.sh` puts the 
 release notes and in the update feed (`latest.json`), so the app shows it with the update.
 Older releases: https://github.com/Blueturboguy07/hickeyfield/releases
 
+## 0.1.5
+
+**New** - Report a Bug: the button at the top right and on the app's icon opens a page that goes to the people who build the app.
+
+- The button is left of Settings. Also in the Help menu and in the menu of the Dock icon.
+- The sign-in dialog has a "Report a Bug" button too.
+
 ## 0.1.4
 
 After you sign in with publik, the app opens at once. The "Choose how to pay for AI" screen is gone.
