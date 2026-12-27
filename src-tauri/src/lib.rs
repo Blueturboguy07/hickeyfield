@@ -4,7 +4,10 @@ mod harness;
 mod library;
 mod pricing;
 mod publik;
+#[cfg(target_os = "macos")]
+mod publik_dock;
 mod publik_gate;
+mod publik_report;
 mod runner;
 mod store;
 pub mod updates;
@@ -38,6 +41,7 @@ pub fn run() {
         .menu(updates::app_menu)
         .on_menu_event(updates::on_menu_event);
     builder
+        .on_window_event(publik_report::window_event)
         .setup(move |app| {
             // The updater's test hook only: no gate, no window, one JSON line, then exit.
             if let Some(mode) = update_self_test {
@@ -48,6 +52,7 @@ pub fn run() {
             // Sign in with publik, before the main window is shown: the window in
             // tauri.conf.json starts hidden, and the gate thread shows it once the
             // person is signed in. Usage counting starts there too.
+            publik_report::setup(app.handle())?;
             publik_gate::run(app.handle().clone());
 
             // Update checks do not wait for the gate (it runs on its own thread), so a gate
@@ -116,6 +121,10 @@ pub fn run() {
             commands::library_root,
             commands::publik_choice,
             commands::publik_set_choice,
+            publik_report::publik_report,
+            publik_report::publik_report_info,
+            publik_report::publik_report_asked,
+            publik_report::publik_report_done,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Hickeyfield");
