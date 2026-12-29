@@ -10,7 +10,7 @@
     pictures: 'Screenshots (optional)', picture: 'Screenshot', add: 'Add Screenshot', remove: 'Remove Screenshot', badPicture: 'This picture does not open.',
     email: 'Email (optional)', emailHint: 'We will respond to you within 24 hours', badEmail: 'Check the email address.',
     also: 'Also sent:', key: 'The publik key of this app goes with it too, if there is one. When you are signed in, we can then answer to your publik account.', send: 'Send Report', sending: 'Sending...', sent: 'Report sent', thanks: 'Thank you. It is now with the people who build {app}.', reply: 'We will respond to you within 24 hours.', done: 'Done',
-    failed: 'The report was not sent. Check your internet connection and try again.', kept: 'Your text stays here.',
+    failed: 'We could not send your report. Look at your connection, then press Send Report again.', kept: 'Your text stays here.',
     stepTitle: 'Found a bug? Have an idea?', stepText: 'Press this button {place} at any time. Tell us what is broken, what you miss, or what you think of {app}.', stepPlace: 'at the top right',
     stepReply: 'Leave your email, and we will respond to you within 24 hours.', stepSend: 'Send Feedback', stepOk: 'Got It',
   }
