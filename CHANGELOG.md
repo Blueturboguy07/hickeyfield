@@ -4,6 +4,12 @@ Each release has a `## <version>` section. `scripts/publik-release.sh` puts the 
 release notes and in the update feed (`latest.json`), so the app shows it with the update.
 Older releases: https://github.com/Blueturboguy07/hickeyfield/releases
 
+## 0.1.6
+
+A short step shows the button for bug reports and ideas. You see it one time.
+
+- "Report a Bug" now asks for ideas too. If you leave your email, we respond within 24 hours.
+
 ## 0.1.5
 
 **New** - Report a Bug: the button at the top right and on the app's icon opens a page that goes to the people who build the app.

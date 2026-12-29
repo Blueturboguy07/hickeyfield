@@ -501,6 +501,10 @@ export default function App() {
   const settingsButton = useRef<HTMLButtonElement>(null);
   useEffect(() => PublikReport.mount({ before: settingsButton.current }), []);
   useEffect(() => visit(overlay ?? "studio"), [overlay]);
+  // The one-time step about that button. It waits until the first run is decided and nothing runs.
+  const quiet = useRef(false);
+  quiet.current = configured !== null && overlay === null && !pending && runningCount === 0;
+  useEffect(() => PublikReport.step({ ready: () => quiet.current }), []);
   useEffect(() => {
     if (submitError) PublikReport.note(submitError);
   }, [submitError]);
