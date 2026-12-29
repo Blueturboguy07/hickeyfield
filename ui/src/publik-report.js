@@ -10,7 +10,7 @@
     pictures: 'Screenshots (optional)', picture: 'Screenshot', add: 'Add Screenshot', remove: 'Remove Screenshot', badPicture: 'This picture does not open.',
     email: 'Email (optional)', emailHint: 'We will respond to you within 24 hours', badEmail: 'Check the email address.',
     also: 'Also sent:', key: 'The publik key of this app goes with it too, if there is one. When you are signed in, we can then answer to your publik account.', send: 'Send Report', sending: 'Sending...', sent: 'Report sent', thanks: 'Thank you. It is now with the people who build {app}.', reply: 'We will respond to you within 24 hours.', done: 'Done',
-    failed: 'The report did not go out. Connect this computer to the internet, then send it again.', kept: 'Your text stays here.',
+    failed: 'The report was not sent. Check your internet connection and try again.', kept: 'Your text stays here.',
     stepTitle: 'Found a bug? Have an idea?', stepText: 'Press this button {place} at any time. Tell us what is broken, what you miss, or what you think of {app}.', stepPlace: 'at the top right',
     stepReply: 'Leave your email, and we will respond to you within 24 hours.', stepSend: 'Send Feedback', stepOk: 'Got It',
   }
@@ -283,7 +283,7 @@ dialog.step { overflow-y: auto; text-align: center; text-wrap: balance; font-siz
     if (hush && e.repeat) e.preventDefault()
     if (hush && (e.repeat || e.target !== card.host)) e.stopImmediatePropagation()
   }, true)
-  globalThis.addEventListener?.('focus', () => { if (card) card.since = Date.now() }) // the click that brings the window back is not for the step
+  globalThis.addEventListener?.('focus', () => { if (card) card.since = Date.now() }) // the click beside the card that brings the window back is not for the step
   /** The texts of the step, for an app that draws it in its own first pages. */
   function stepWords(place) {
     const w = words()
@@ -305,9 +305,9 @@ dialog.step { overflow-y: auto; text-align: center; text-wrap: balance; font-siz
   /** Another dialog that the person sees, a video or a game. */
   const covered = () => Boolean(document.fullscreenElement || document.pointerLockElement) || [...document.querySelectorAll('dialog[open], [role=dialog]:not([aria-modal=false]), [role=alertdialog], [aria-modal=true]')].some(visible)
   function showCard(place) {
-    // A person who writes or taps in the app when the step comes did not see it yet: the first 0.6 seconds close nothing. A click with no detail comes from a screen reader or a key.
+    // A person who writes or taps in the app when the step comes did not see it yet: the first 0.6 seconds close nothing. A click with no detail comes from a screen reader or a key. A click on a button counts from the moment when the card came: a panel beside another app gets the focus from that same click.
     const early = () => Date.now() - card.since < 600
-    const w = stepWords(place), button = (text, press) => el('button', { type: 'button', textContent: text, onclick: e => { if (!e.detail || !early()) press() } })
+    const w = stepWords(place), button = (text, press) => el('button', { type: 'button', textContent: text, onclick: e => { if (!e.detail || Date.now() - card.shown > 600) press() } })
     const send = button(w.send, () => { stepSeen(); openReport() }), ok = button(w.ok, () => { stepSeen() })
     const dialog = el('dialog', { className: 'step', aria: { labelledby: 'title', describedby: 'text' } }, el('main', null, el('span', { className: 'bug' }, icon(BUG, 32)), el('h2', { id: 'title', textContent: w.title }),
       el('div', { id: 'text' }, el('p', { textContent: w.text }), el('strong', { textContent: w.reply }))), el('footer', null, send, ok)), host = makeHost(dialog)
@@ -322,7 +322,7 @@ dialog.step { overflow-y: auto; text-align: center; text-wrap: balance; font-siz
     dialog.addEventListener('pointerdown', e => { down = outside(e) })
     dialog.addEventListener('click', e => { if (down && outside(e) && !early()) stepSeen() })
     host.setAttribute('step', ''); paint(host, innerWidth / 2, innerHeight / 2)
-    card = { host, dialog, since: Date.now() }
+    card = { host, dialog, since: Date.now(), shown: Date.now() }
     document.body.append(host); dialog.showModal(); ok.focus({ preventScroll: true })
   }
   /** Shows the step when the main page was quiet for a second: no dialog, no key, no click, and `ready` says yes. Returns a function that stops it. */
