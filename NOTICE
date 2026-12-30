@@ -51,8 +51,9 @@ FFmpeg — GNU General Public License
     --disable-ffplay
 
     It contains, statically linked: x264 b35605ac (GPL-2.0-or-later),
-    FreeType 2.14.1 (FreeType License), HarfBuzz 12.3.0 (MIT), fontconfig 2.17.1
-    (MIT), Expat 2.7.3 (MIT). Their licence texts are in the source archive.
+    FreeType 2.14.1 (used under GPL-2.0-or-later; its other licence does not go
+    with GPL-2.0), HarfBuzz 12.3.0 (MIT), fontconfig 2.17.1 (MIT), Expat 2.7.3
+    (MIT). Their licence texts are in the source archive.
     Portions of this software are copyright (c) The FreeType Project
     (https://freetype.org). All rights reserved.
 
