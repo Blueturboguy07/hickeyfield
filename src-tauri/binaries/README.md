@@ -88,7 +88,7 @@ Obligations that come with this, and where each is met:
 
 | target | source | why |
 |---|---|---|
-| `aarch64-apple-darwin` | [osxexperts.net](https://www.osxexperts.net/) ffmpeg 8.1 | genuinely static arm64; publishes a per-binary SHA-256 |
+| `aarch64-apple-darwin` | release `ffmpeg-8.1-hf1` of this repository | our own static build from the official sources, with its source archive |
 | `x86_64-pc-windows-msvc` | [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) `n8.1 win64-gpl` | the `-gpl` (not `-gpl-shared`, not another vendor's "full") variant |
 
 Both are pinned by SHA-256 in `source_for()` inside the fetch script. BtbN
@@ -97,13 +97,16 @@ rebuild; the script stops and asks rather than accepting the new bytes. Re-pin
 deliberately — read the new configure line first, then
 `--update-checksums`.
 
-**Open item before public release.** osxexperts.net labels its downloads "for
-educational purposes only". That restriction cannot attach to GPL software, but
-relying on a third-party binary whose publisher disclaims redistribution is a
-weak position for a project that must carry a written source offer. Either build
-the macOS sidecar from source in CI, or move to a source that publishes its
-corresponding source alongside the binary. Flag this in the pre-launch legal
-review.
+### A new macOS build
+
+1. Change the versions and checksums in `scripts/build-ffmpeg-macos.sh`. A push
+   of that file starts the workflow "FFmpeg for macOS".
+2. Download its artifact `ffmpeg-macos-arm64` (GitHub keeps it 3 days).
+3. Make a **prerelease** with a new tag, never the latest release (the app's
+   updates come from the latest release):
+   `gh release create ffmpeg-8.1-hf1 --prerelease --latest=false
+   ffmpeg-8.1-macos-arm64.zip ffmpeg-8.1-macos-arm64-sources.tar BUILD.txt`
+4. Put the tag and the two checksums of `BUILD.txt` into `source_for()`.
 
 ## Wiring (not yet in `tauri.conf.json`)
 
