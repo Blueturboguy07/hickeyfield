@@ -19,3 +19,8 @@ test("the button, the sign-in dialog, the Help menu and the Dock menu have Repor
   assert.ok(read("src-tauri/src/publik_report.rs").includes('BUTTON: &str = "Report a Bug"'));
   assert.ok(read("src-tauri/src/publik_dock.rs").includes('c"Report a Bug"'));
 });
+
+test("the one-time step about the button is called, and the module has it", () => {
+  assert.ok(read("ui/src/App.tsx").includes("PublikReport.step("));
+  assert.ok(read("ui/src/publik-report.js").includes("'publik-feedback-step'"));
+});
