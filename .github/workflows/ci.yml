@@ -59,6 +59,7 @@ jobs:
   bundle:
     name: Bundle (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    permissions: { contents: read, actions: read }
     strategy:
       fail-fast: false
       matrix:
@@ -96,8 +97,24 @@ jobs:
       # 80 MB per-platform blob in git history is unauditable, and its
       # provenance should be reproducible from a URL and a checksum instead.
       - name: Fetch the FFmpeg sidecar
+        if: matrix.target != 'aarch64-apple-darwin'
         shell: bash
         run: ./scripts/fetch-ffmpeg.sh --target ${{ matrix.target }}
+
+      # The source of the macOS build is offline, and the Internet Archive refuses the download (429).
+      # The app of run 52170812548 (0.1.5) has the same file: that run checked it against both pins of
+      # fetch-ffmpeg.sh. Only the ad-hoc signature is new, so it has its own pin here.
+      # GitHub keeps that app until January 3, 2027. Before then the macOS build needs a new source.
+      - name: FFmpeg sidecar of the last release (macOS)
+        if: matrix.target == 'aarch64-apple-darwin'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52170812548 -R Blueturboguy07/hickeyfield -n Hickeyfield-macos-arm64-app -D "$RUNNER_TEMP/last"
+          ditto -x -k "$RUNNER_TEMP/last/Hickeyfield-macos-arm64.app.zip" "$RUNNER_TEMP/last"
+          f=src-tauri/binaries/ffmpeg-${{ matrix.target }}
+          cp "$RUNNER_TEMP/last/Hickeyfield.app/Contents/MacOS/ffmpeg" "$f"
+          echo "78be26805b4c653665ba978db11cb9430a310c99f03e52b596bc387070e7a804  $f" | shasum -a 256 -c
 
       # A convenient prebuilt FFmpeg is the easiest way to ship an
       # unredistributable binary: --enable-nonfree makes distribution unlawful,
