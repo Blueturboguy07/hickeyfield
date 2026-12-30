@@ -40,13 +40,22 @@ FFmpeg — GNU General Public License
 
   macOS (aarch64-apple-darwin) — FFmpeg 8.1, GPL-2.0-or-later
     See LICENSES/GPL-2.0.txt
-    --enable-gpl --enable-libx264 --enable-libx265 --enable-libvpx
-    --enable-libaom --enable-libsvtav1 --enable-libvvenc --enable-libkvazaar
-    --enable-libopus --enable-libmp3lame --enable-libvorbis --enable-libtheora
-    --enable-libopenjpeg --enable-libwebp --enable-libass --enable-libfreetype
-    --enable-fontconfig --enable-libharfbuzz --enable-libvmaf --enable-libzimg
-    --enable-libvidstab --enable-libsnappy --enable-neon
-    --enable-runtime-cpudetect --pkg-config-flags=--static
+    Built by this project from the official sources with
+    scripts/build-ffmpeg-macos.sh. The complete corresponding source, with that
+    script, is here:
+    https://github.com/Blueturboguy07/hickeyfield/releases/download/ffmpeg-8.1-hf1/ffmpeg-8.1-macos-arm64-sources.tar
+    --enable-gpl --enable-libx264 --enable-libfreetype --enable-libharfbuzz
+    --enable-libfontconfig --disable-autodetect --enable-pthreads
+    --enable-zlib --enable-videotoolbox --enable-audiotoolbox
+    --enable-securetransport --disable-shared --enable-static --disable-doc
+    --disable-ffplay
+
+    It contains, statically linked: x264 b35605ac (GPL-2.0-or-later),
+    FreeType 2.14.1 (used under GPL-2.0-or-later; its other licence does not go
+    with GPL-2.0), HarfBuzz 12.3.0 (MIT), fontconfig 2.17.1 (MIT), Expat 2.7.3
+    (MIT). Their licence texts are in the source archive.
+    Portions of this software are copyright (c) The FreeType Project
+    (https://freetype.org). All rights reserved.
 
   Windows (x86_64-pc-windows-msvc) — FFmpeg n8.1, GPL-3.0-or-later
     See LICENSES/GPL-3.0.txt
@@ -59,11 +68,6 @@ FFmpeg — GNU General Public License
   which is why the fetch script gates on its presence.
 
   WRITTEN OFFER: the complete corresponding source for these FFmpeg builds is
-  available from https://ffmpeg.org/download.html at the tagged version above,
-  and on request from the address in the repository README.
-
-  ⚖️ PRE-LAUNCH: the macOS build is currently sourced from osxexperts.net,
-  which labels its downloads "for educational purposes only". That wording is
-  incompatible with redistribution and must be resolved — by building FFmpeg
-  ourselves or sourcing from a vendor with clear redistribution terms — before
-  any public release.
+  available from https://ffmpeg.org/download.html at the tagged version above
+  (macOS: also from the source archive above), and on request from the address
+  in the repository README.

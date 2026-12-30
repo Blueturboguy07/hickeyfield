@@ -1,0 +1,56 @@
+name: FFmpeg for macOS
+
+# Builds the FFmpeg that the app ships for macOS from the official sources. The files of the artifact
+# go into a release of this repository by hand (docs: src-tauri/binaries/README.md), and
+# scripts/fetch-ffmpeg.sh pins them by checksum.
+on:
+  workflow_dispatch:
+  push:
+    # A tag has no paths filter: without this line each release of the app starts this build.
+    branches-ignore: [main]
+    paths:
+      - scripts/build-ffmpeg-macos.sh
+      - .github/workflows/ffmpeg-macos.yml
+
+permissions: { contents: read }
+
+jobs:
+  build:
+    name: Build (arm64)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build tools
+        run: brew install meson ninja pkgconf gperf
+      - name: Build
+        run: ./scripts/build-ffmpeg-macos.sh "$RUNNER_TEMP/dist"
+
+      - name: Licence gate
+        run: |
+          mkdir -p src-tauri/binaries
+          cp "$RUNNER_TEMP/dist/ffmpeg" src-tauri/binaries/ffmpeg-aarch64-apple-darwin
+          ./scripts/fetch-ffmpeg.sh --check --target aarch64-apple-darwin | tee gate.txt || true
+          grep -q 'ok    GPL, not nonfree' gate.txt
+
+      # The argument lists that the app builds, run against this binary. The captions test needs
+      # drawtext with the font "Sans" and no fontconfig configuration, as on a user's Mac.
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compositor tests against this build
+        env:
+          hickeyfield_FFMPEG: ${{ runner.temp }}/dist/ffmpeg
+          hickeyfield_FFPROBE: ${{ runner.temp }}/dist/ffprobe
+        run: |
+          cargo test -p hickeyfield-core compositor::tests::real -- --ignored 2>&1 | tee test.txt
+          ! grep -q 'skipping: this ffmpeg has no drawtext' test.txt
+
+      - name: Remove the test tools from the artifact
+        run: rm "$RUNNER_TEMP/dist/ffmpeg" "$RUNNER_TEMP/dist/ffprobe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-macos-arm64
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

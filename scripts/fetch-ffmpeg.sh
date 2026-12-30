@@ -56,10 +56,12 @@ CACHE="${hickeyfield_FFMPEG_CACHE:-${TMPDIR:-/tmp}/hickeyfield-ffmpeg-cache}"
 # download; the *binary* hash is the one that actually matters, because it
 # survives an upstream re-zip and is what the vendors publish.
 #
-# macOS arm64 — osxexperts.net, FFmpeg 8.1, genuinely static (only system
-#   frameworks in `otool -L`). Homebrew is not an option: its builds are
-#   dynamic, and dylib resolution fails once the binary is inside an .app
-#   bundle (Tauri discussion #9029).
+# macOS arm64 — our own build of FFmpeg 8.1 from the official sources
+#   (scripts/build-ffmpeg-macos.sh, run by .github/workflows/ffmpeg-macos.yml),
+#   kept as an asset of the release `ffmpeg-8.1-hf1` of this repository with its
+#   complete corresponding source. Genuinely static (only system libraries in
+#   `otool -L`). Homebrew is not an option: its builds are dynamic, and dylib
+#   resolution fails once the binary is inside an .app bundle (Tauri #9029).
 #
 # Windows x64 — BtbN/FFmpeg-Builds, the `-gpl` variant. Do NOT switch to a
 #   "full" build from another vendor without reading its configure line: several
@@ -75,16 +77,12 @@ CACHE="${hickeyfield_FFMPEG_CACHE:-${TMPDIR:-/tmp}/hickeyfield-ffmpeg-cache}"
 TARGETS="aarch64-apple-darwin x86_64-pc-windows-msvc"
 
 source_for() {
-  MIRROR=""
   case "$1" in
     aarch64-apple-darwin)
-      URL="https://www.osxexperts.net/ffmpeg81arm.zip"
-      # The host went offline in December 2026. The Internet Archive holds the
-      # same file, and both hashes below decide, not the address.
-      MIRROR="https://web.archive.org/web/20260522154101id_/https://www.osxexperts.net/ffmpeg81arm.zip"
-      ARCHIVE_SHA="ebb82529562b71170807bbc6b0e7eb4f0b13af8cbb0e085bb9e8f6fe709598ad"
+      URL="https://github.com/Blueturboguy07/hickeyfield/releases/download/ffmpeg-8.1-hf1/ffmpeg-8.1-macos-arm64.zip"
+      ARCHIVE_SHA="f8ae2a52e028d7232ef03cf35b8ab6aa7a391689c630a9de1b5806cbe91fc2c2"
       MEMBER="ffmpeg"
-      BINARY_SHA="9a08d61f9328e8164ba560ee7a79958e357307fcfeea6fe626b7d66cdc287028"
+      BINARY_SHA="1d455a66138c53aa3d1817f30bb7531655db765ea449846aff237a34db596b0a"
       SUFFIX=""
       ;;
     x86_64-pc-windows-msvc)
@@ -212,11 +210,7 @@ fetch_one() {
     echo "  cached $archive"
   else
     echo "  get   $URL"
-    if ! curl --fail --location --progress-bar --output "$archive.part" "$URL"; then
-      [ -n "$MIRROR" ] || exit 1
-      echo "  get   $MIRROR"
-      curl --fail --location --retry 3 --progress-bar --output "$archive.part" "$MIRROR"
-    fi
+    curl --fail --location --retry 3 --progress-bar --output "$archive.part" "$URL"
     mv "$archive.part" "$archive"
   fi
 
@@ -322,6 +316,10 @@ FFmpeg — GNU General Public License
   Hickeyfield bundles an unmodified static FFmpeg binary per platform, fetched by
   scripts/fetch-ffmpeg.sh. It is dynamically invoked as a separate process and
   is not linked into Hickeyfield.
+
+  The macOS build is made by this project (scripts/build-ffmpeg-macos.sh). Its
+  complete corresponding source is next to it, in the same release:
+  https://github.com/Blueturboguy07/hickeyfield/releases/download/ffmpeg-8.1-hf1/ffmpeg-8.1-macos-arm64-sources.tar
 
   Written offer: the complete corresponding source for the FFmpeg builds below,
   including the configure invocation, is available for three years from the
