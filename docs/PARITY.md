@@ -189,11 +189,11 @@ cannot currently be attempted from the app.
 
 ### 3.6 FFmpeg binaries: one of three
 
-Present: `ffmpeg-aarch64-apple-darwin` (51.8 MB). Missing: `x86_64-pc-windows-msvc.exe` and
+Present: `ffmpeg-aarch64-apple-darwin` (25.9 MB). Missing: `x86_64-pc-windows-msvc.exe` and
 `x86_64-apple-darwin`. The sidecar is correctly declared in `tauri.conf.json` and granted in
 `capabilities/default.json` with an args validator.
 
-⚖️ **And the one we have is not shippable** — see §5.
+It is our own build of the official sources, and it is shippable — see §5.
 
 ### 3.7 Auto-updater not wired
 
@@ -227,7 +227,7 @@ Roster gaps that remain:
 
 | Blocker | State |
 |---|---|
-| ⚖️ **FFmpeg licensing** | The macOS binary is from osxexperts.net, which labels its downloads *"for educational purposes only"* — incompatible with redistribution. **Must** be resolved by building FFmpeg ourselves or sourcing from a vendor with clear redistribution terms. Recorded in `NOTICE`. Blocks any public release. |
+| ⚖️ **FFmpeg licensing** | Resolved on December 30, 2026; it does not block a release. `scripts/build-ffmpeg-macos.sh` builds the macOS binary from the official sources (GPL-2.0-or-later). The release `ffmpeg-8.1-hf1` of this repository has the binary and its complete source. Recorded in `NOTICE`. |
 | **macOS notarization** | `build-macos.sh` and `verify-macos.sh` are ported and proven (the verifier correctly *fails* a development-certificate build). Needs a fresh Apple app-specific password — none stored on this machine. |
 | **Windows installer + Store** | Nothing built. Tauri emits no MSIX; needs Microsoft's `winapp` CLI. Store registration is free as of 2026 but the identity check takes time — **start it early, it is the only clean first-install path.** |
 | **Trademark clearance** | USPTO TESS + EUIPO on "Hickeyfield", classes 9/42. Not run. |
@@ -281,4 +281,4 @@ State these in the README rather than letting users discover them.
    2 open-weight models mean genuine 1:1 is possible here, unlike Soul.
 7. **Compositor UI** — makes 2,559 already-written lines reachable.
 8. **Studios** — Film Studio first, as the others reuse its shell.
-9. **FFmpeg licensing + notarization + Store** — before any public release.
+9. **Notarization + Store** — before any public release.
