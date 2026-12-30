@@ -6,6 +6,8 @@ name: FFmpeg for macOS
 on:
   workflow_dispatch:
   push:
+    # A tag has no paths filter: without this line each release of the app starts this build.
+    branches-ignore: [main]
     paths:
       - scripts/build-ffmpeg-macos.sh
       - .github/workflows/ffmpeg-macos.yml
