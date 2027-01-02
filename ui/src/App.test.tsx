@@ -1,0 +1,105 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+
+vi.mock("./report", () => ({ visit: vi.fn() }));
+
+const g = globalThis as Record<string, unknown>;
+g.IS_REACT_ACT_ENVIRONMENT = true;
+g.PublikReport = { mount: () => () => undefined, step: vi.fn(), note: vi.fn() };
+Element.prototype.scrollIntoView = vi.fn();
+
+/** The routes of the first model of New Video and of New Image, as the registry has them. */
+const ROUTES = {
+  gemini_omni: ["google", "fal"],
+  veo3_1: ["google", "fal", "vaig", "higgsfield"],
+};
+const CLIENTS = ["fal", "higgsfield"];
+
+/** A stand-in for the shell. It refuses what crates/hickeyfield-core/src/route.rs refuses. */
+function shell(keys: string[], local = false) {
+  const submitted: string[] = [];
+  const models = () =>
+    Object.entries(ROUTES).map(([id, providers]) => ({
+      id,
+      display_name: id,
+      modality: "video",
+      is_launch: true,
+      routes: providers.map((provider) => ({
+        id: `${provider}:${id}`,
+        provider,
+        slug: id,
+        available: CLIENTS.includes(provider) && keys.includes(provider),
+        unavailable_reason: CLIENTS.includes(provider)
+          ? `Needs a ${provider} key`
+          : `Hickeyfield has no client for ${provider} yet`,
+      })),
+    }));
+  const answers: Record<string, (a: Record<string, any>) => unknown> = {
+    key_states: () => [],
+    configured_providers: () => [...keys, "local"],
+    local_endpoints: () => ({ comfyui: false, ollama: local }),
+    list_use_cases: () => [{ slug: "text-to-video", label: "New Video", blurb: "", slots: [] }],
+    list_models: models,
+    models_for_use_case: models,
+    list_presets: () => [],
+    list_jobs: () => [
+      { id: "job-1", model_id: "gemini_omni", status: "completed", prompt: "a red boat", results: [] },
+    ],
+    submit_job: (a) => void submitted.push(JSON.stringify(a)),
+  };
+  (window as any).__TAURI_INTERNALS__ = {
+    transformCallback: () => 0,
+    convertFileSrc: (x: string) => x,
+    invoke: async (cmd: string, a: Record<string, any>) => {
+      if (!answers[cmd]) throw `no command ${cmd}`;
+      return answers[cmd](a);
+    },
+  };
+  return { keys, submitted };
+}
+
+let root: Root;
+let host: HTMLElement;
+const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+const start = async () => {
+  await act(async () => root.render(<App />));
+  await settle();
+};
+const byName = (name: string | RegExp) =>
+  [...host.querySelectorAll("button")].find((b) => {
+    const said = b.getAttribute("aria-label") ?? b.textContent ?? "";
+    return typeof name === "string" ? said === name : name.test(said);
+  })!;
+const press = async (name: string | RegExp) => {
+  await act(async () => byName(name).click());
+  await settle();
+};
+const dialogs = () =>
+  [...host.querySelectorAll('[role="dialog"]')].map((d) => d.getAttribute("aria-label"));
+const generate = () => host.querySelector<HTMLButtonElement>(".generate-button")!;
+const note = () => host.querySelector("#generate-note")!.textContent ?? "";
+
+beforeEach(() => {
+  window.localStorage.setItem("hickeyfield.onboarding.skipped", "1");
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  window.localStorage.clear();
+  delete (window as any).__TAURI_INTERNALS__;
+});
+
+describe("the question before a generation is deleted", () => {
+  it.each(["Keep it", "Close Delete generation"])("goes away with %s, and opens nothing", async (way) => {
+    shell(["fal"]);
+    await start();
+    await press(/^Delete/);
+    expect(dialogs()).toEqual(["Delete generation"]);
+    await press(way);
+    expect(dialogs()).toEqual([]);
+  });
+});

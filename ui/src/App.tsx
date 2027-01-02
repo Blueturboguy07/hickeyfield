@@ -536,16 +536,7 @@ export default function App() {
             aria-label="Settings"
             onClick={() => setOverlay("settings")}
           >
-      <ConfirmDelete
-        open={pendingDelete !== null}
-        hasFiles={Boolean(
-          pendingDelete?.results?.some((r) => Boolean(r.localPath)),
-        )}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={(files) => void confirmDelete(files)}
-      />
-
-      <SettingsIcon size={18} />
+            <SettingsIcon size={18} />
           </button>
         </span>
       </header>
@@ -648,6 +639,15 @@ export default function App() {
         onChanged={() => void refreshKeys()}
         onRecheckLocal={recheckLocal}
         onRunOnboarding={() => setOverlay("onboarding")}
+      />
+
+      <ConfirmDelete
+        open={pendingDelete !== null}
+        hasFiles={Boolean(
+          pendingDelete?.results?.some((r) => Boolean(r.localPath)),
+        )}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={(files) => void confirmDelete(files)}
       />
     </div>
   );
