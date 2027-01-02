@@ -31,7 +31,12 @@ import type {
   UseCase,
   WorkspaceTab,
 } from "./types";
-import { capabilitiesFor, resolveSettings, selectRoute } from "./lib/variants";
+import {
+  capabilitiesFor,
+  resolveSettings,
+  selectModel,
+  selectRoute,
+} from "./lib/variants";
 import { measureAspect, nearestAspect } from "./lib/media";
 import { previewOf } from "./lib/media-input";
 import { isRunning } from "./lib/status";
@@ -144,11 +149,9 @@ export default function App() {
       setModels(m);
       setPresets(p);
       setJobs(j);
-      const first = m.find((x) => x.isLaunch && x.modality === "video") ?? m[0];
-      if (first) {
-        setModelId(first.id);
-        setRouteId(first.routes[0]?.id ?? null);
-      }
+      setModelId(
+        (selectModel(m.filter((x) => x.modality === "video")) ?? m[0])?.id ?? null,
+      );
     })();
   }, []);
 
@@ -187,7 +190,7 @@ export default function App() {
       setLibraryPath(root);
       // First run: nothing can generate, so say so up front rather than letting
       // the user build a prompt that has nowhere to go.
-      if (!isAppConfigured(c, l) && !readSkipped()) setOverlay("onboarding");
+      if (!isAppConfigured(c) && !readSkipped()) setOverlay("onboarding");
     })();
   }, []);
 
@@ -212,6 +215,7 @@ export default function App() {
     () => selectRoute(model, routeId),
     [model, routeId],
   );
+  const runRouteId = route?.id ?? null;
   // The catalogue's answer, available immediately.
   const catalogCaps = useMemo(() => capabilitiesFor(model), [model]);
   // fal's own answer, fetched when the model or the attachments change.
@@ -223,7 +227,7 @@ export default function App() {
     if (!modelId) return;
     let live = true;
     setLiveCaps(null);
-    void modelCapabilities(modelId, routeId, media.length > 0).then((c) => {
+    void modelCapabilities(modelId, runRouteId, media.length > 0).then((c) => {
       // Only replace on a real answer. A null means we could not reach fal,
       // and blanking the chip row because we are offline would be worse than
       // showing the catalogue's slightly-less-certain version.
@@ -232,7 +236,7 @@ export default function App() {
     return () => {
       live = false;
     };
-  }, [modelId, routeId, media.length]);
+  }, [modelId, runRouteId, media.length]);
   const preset = useMemo(
     () => presets.find((p) => p.id === presetId) ?? null,
     [presets, presetId],
@@ -271,6 +275,7 @@ export default function App() {
   // The roster follows the job. Filtered in Rust so the picker cannot offer
   // something the submit path would refuse — which is exactly what happened
   // when every tab showed every model and a text-only model accepted a clip.
+  // Read again when a key comes or goes: the shell marks each route with it.
   useEffect(() => {
     if (useCases.length === 0) return;
     let live = true;
@@ -278,19 +283,14 @@ export default function App() {
       if (!live || m.length === 0) return;
       setModels(m);
       // A model that cannot do the new job must not stay selected. Falling
-      // back to the first launch model keeps the rail usable rather than
-      // leaving it in an unrunnable state the user has to notice and fix.
-      setModelId((current) => {
-        if (current && m.some((x) => x.id === current)) return current;
-        const next = m.find((x) => x.isLaunch) ?? m[0];
-        setRouteId(next?.routes[0]?.id ?? null);
-        return next?.id ?? null;
-      });
+      // back to one that can keeps the rail usable rather than leaving it in
+      // an unrunnable state the user has to notice and fix.
+      setModelId((current) => selectModel(m, current)?.id ?? null);
     });
     return () => {
       live = false;
     };
-  }, [tab, useCases.length]);
+  }, [tab, useCases.length, configured]);
 
   // Whether the user has picked an aspect themselves. Once they have, nothing
   // may move it under them — an attachment that silently overrode a deliberate
@@ -487,7 +487,7 @@ export default function App() {
   }, [selectedId]);
 
   const runningCount = jobs.filter((j) => isRunning(j.status)).length;
-  const needsSetup = configured !== null && !isAppConfigured(configured, local);
+  const needsSetup = configured !== null && !isAppConfigured(configured);
 
   const skipOnboarding = useCallback(() => {
     try {
@@ -573,8 +573,7 @@ export default function App() {
         <ResultsFeed
           error={submitError}
           onDismissError={() => setSubmitError(null)}
-          // With Ollama running, or with a key that no model here uses yet, the
-          // app counts as set up, so Generate is pressed and refused.
+          // One key does not open every model: Generate can still be refused.
           onSetup={
             submitError && isMissingKey(submitError)
               ? () => {

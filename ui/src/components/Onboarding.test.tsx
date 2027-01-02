@@ -141,7 +141,7 @@ describe("the first screen", () => {
     await press("I have keys from other providers");
     expect(host.querySelector("textarea")).not.toBeNull();
     expect(host.querySelectorAll(".provider-row")).toHaveLength(8);
-    expect(text()).toContain("Local — the free tier");
+    expect(text()).toContain("cannot make pictures or videos with them today");
     await render(false);
     await render(true);
     expect(host.querySelectorAll(".start-step")).toHaveLength(3);

@@ -29,8 +29,33 @@ export interface ProviderInfo {
  */
 export const PRIMARY_PROVIDER = "fal";
 
-/** The keyless, free tier. Presented apart from the paid providers. */
+/** Needs no key. Presented apart from the paid providers. */
 export const LOCAL_PROVIDER = "local";
+
+/**
+ * Can Hickeyfield make something through this provider today? The same list as
+ * `ProviderId::has_adapter` in crates/hickeyfield-core/src/provider.rs. A key of
+ * any other provider can be stored and tested, but no generation goes through it.
+ */
+export const canGenerate = (slug: string): boolean =>
+  slug === PRIMARY_PROVIDER || slug === "higgsfield";
+
+/** What a key does today, where that is less than its owner expects. */
+export const keyLimit = (slug: string): string | null =>
+  slug === PRIMARY_PROVIDER
+    ? null
+    : canGenerate(slug)
+      ? "Works only for models that show higgsfield in the model list. All others need a fal key."
+      : "Hickeyfield cannot make anything with this key today. Add a fal key.";
+
+/** The providers that take a key: fal first, then the others that work today. */
+export function keyedProviders(catalog: ProviderInfo[]): ProviderInfo[] {
+  const rank = (p: ProviderInfo) =>
+    p.slug === PRIMARY_PROVIDER ? 0 : canGenerate(p.slug) ? 1 : 2;
+  return catalog
+    .filter((p) => p.needsKey || p.needsSecret)
+    .sort((a, b) => rank(a) - rank(b));
+}
 
 export const PROVIDER_CATALOG: ProviderInfo[] = [
   {
@@ -119,7 +144,7 @@ export const PROVIDER_CATALOG: ProviderInfo[] = [
     keyUrl: "",
     envNames: [],
     blurb:
-      "ComfyUI or Ollama running on this machine. No key, no cost, nothing leaves the computer.",
+      "Hickeyfield finds ComfyUI and Ollama on this computer, but it cannot make pictures or videos with them today.",
   },
 ];
 
@@ -136,21 +161,13 @@ export interface LocalEndpoints {
 /**
  * Is the app usable at all?
  *
- * The subtlety: `configured_providers()` always contains `local`, because the
- * vault reports a provider as configured when it needs no credential — and
- * Local needs none. Taken at face value that makes a completely unconfigured
- * install look ready. Local only counts once something is actually listening.
+ * Only a key that can make something counts. With any other key, or with only
+ * Ollama running, the app would look ready and then refuse every generation.
  */
-export function isAppConfigured(
-  configured: string[],
-  local?: LocalEndpoints | null,
-): boolean {
-  return configured.some((slug) =>
-    slug === LOCAL_PROVIDER ? Boolean(local?.comfyui || local?.ollama) : true,
-  );
-}
+export const isAppConfigured = (configured: string[]): boolean =>
+  configured.some(canGenerate);
 
-/** Human summary of local detection, for the free-tier row. */
+/** Human summary of local detection. */
 export function localStatusLabel(local: LocalEndpoints | null): string {
   if (!local) return "Not checked yet";
   const up = [

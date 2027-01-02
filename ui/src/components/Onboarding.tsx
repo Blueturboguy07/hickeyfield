@@ -3,6 +3,7 @@ import type { KeyState } from "../api";
 import {
   LOCAL_PROVIDER,
   PRIMARY_PROVIDER,
+  keyedProviders,
   localStatusLabel,
   type LocalEndpoints,
   type ProviderInfo,
@@ -30,7 +31,7 @@ interface OnboardingProps {
  * The only thing between a new install and a generation is a key, and most new
  * people have none and do not know what one is. So the screen asks for one key
  * in three steps (FirstKey). People who have keys already open the full list
- * with one link: the .env paste, every provider, and the free local way.
+ * with one link: the .env paste, every provider, and what runs locally.
  */
 export function Onboarding({
   open,
@@ -61,10 +62,10 @@ function OnboardingBody({
   const [allProviders, setAllProviders] = useState(false);
 
   // Split on whether a credential is needed rather than on the slug, so a
-  // future keyless provider lands in the free-tier section automatically
+  // future keyless provider lands in the local section automatically
   // instead of getting a key field it can do nothing with.
   const { primary, others, localInfo } = useMemo(() => {
-    const keyed = catalog.filter((p) => p.needsKey || p.needsSecret);
+    const keyed = keyedProviders(catalog);
     return {
       primary: keyed.find((p) => p.slug === PRIMARY_PROVIDER) ?? null,
       others: keyed.filter((p) => p.slug !== PRIMARY_PROVIDER),
@@ -118,9 +119,9 @@ function OnboardingBody({
         <div className="setup-block-head">
           <h3 className="setup-heading">Or add them one at a time</h3>
           <p className="setup-sub">
-            You only need one. {primary?.displayName ?? "fal.ai"} covers most
-            of the model roster — everything below it is optional and adds
-            routes.
+            You only need one: {primary?.displayName ?? "fal.ai"}. A Higgsfield
+            key works for some models. You can save the other keys, but they
+            make nothing today.
           </p>
         </div>
 
@@ -148,16 +149,12 @@ function OnboardingBody({
       {localInfo ? (
         <section className="setup-block">
           <div className="setup-block-head">
-            <h3 className="setup-heading">Local — the free tier</h3>
+            <h3 className="setup-heading">Local</h3>
             <p className="setup-sub">{localInfo.blurb}</p>
           </div>
           <div className="local-status" data-up={Boolean(local?.comfyui || local?.ollama) || undefined}>
             <span className="local-status-dot" aria-hidden="true" />
             <span>{localStatusLabel(local)}</span>
-            <span className="local-status-note">
-              No key required. Start ComfyUI or Ollama and re-check from
-              Settings.
-            </span>
           </div>
         </section>
       ) : null}

@@ -120,7 +120,7 @@ pub fn provider_info(p: ProviderId) -> ProviderInfo {
             needs_secret: false,
             key_url: "https://github.com/comfyanonymous/ComfyUI",
             env_names: &[],
-            blurb: "Free. Auto-detected if ComfyUI or Ollama is running on this machine.",
+            blurb: "Hickeyfield finds ComfyUI and Ollama on this computer, but it cannot make pictures or videos with them today.",
             recommended: false,
         },
     }

@@ -1,6 +1,8 @@
 import { useCallback, useId, useState } from "react";
 import { openExternal, setKey, validateKey, type KeyState } from "../api";
 import {
+  canGenerate,
+  keyLimit,
   keyStateComplete,
   keyStatusLabel,
   validationView,
@@ -115,6 +117,8 @@ export function ProviderRow({
     needsSecret: info.needsSecret,
   };
   const complete = keyStateComplete(presence);
+  const works = canGenerate(info.slug);
+  const limit = keyLimit(info.slug);
   const view = validationView(validation);
 
   const save = useCallback(async () => {
@@ -183,13 +187,21 @@ export function ProviderRow({
           {info.displayName}
           {recommended ? <span className="badge">START HERE</span> : null}
         </span>
-        <span className="provider-row-status" data-complete={complete || undefined}>
-          {complete ? <CheckIcon size={14} /> : null}
+        <span
+          className="provider-row-status"
+          data-complete={(complete && works) || undefined}
+        >
+          {complete && works ? <CheckIcon size={14} /> : null}
           {keyStatusLabel(presence)}
+          {complete && !works ? ", not used today" : ""}
         </span>
       </div>
 
-      {info.blurb ? <p className="provider-row-blurb">{info.blurb}</p> : null}
+      {/* The blurb says what a key opens. That is not true for one that opens nothing. */}
+      {works && info.blurb ? (
+        <p className="provider-row-blurb">{info.blurb}</p>
+      ) : null}
+      {limit ? <p className="provider-row-blurb">{limit}</p> : null}
 
       <div className="provider-row-fields">
         {info.needsKey ? (

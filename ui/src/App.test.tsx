@@ -122,3 +122,61 @@ describe("the app behind an open window", () => {
     }
   });
 });
+
+describe("Generate", () => {
+  const firstPress = async () => {
+    const field = host.querySelector<HTMLTextAreaElement>("#prompt-input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(field, "a red boat");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => generate().click());
+    await settle();
+  };
+
+  it("uses the way that the stored key opens, not the first one in the list", async () => {
+    const { submitted } = shell(["fal"]);
+    await start();
+    await firstPress();
+    expect(submitted).toHaveLength(1);
+    expect(submitted[0]).toContain("fal:gemini_omni");
+  });
+
+  it("starts with a model that the only key can run", async () => {
+    const { submitted } = shell(["higgsfield"]);
+    await start();
+    await firstPress();
+    expect(submitted[0]).toContain("higgsfield:veo3_1");
+  });
+
+  it("follows a key that comes in later", async () => {
+    const s = shell([]);
+    await start();
+    expect(generate().textContent).toBe("Add a fal key");
+    await press("Add a fal key");
+    s.keys.push("fal");
+    (window as any).__TAURI_INTERNALS__.invoke = ((old) => async (cmd: string, a: any) =>
+      cmd === "validate_key" ? { ok: true, detail: "key works" } : cmd === "set_key" ? null : old(cmd, a))(
+      (window as any).__TAURI_INTERNALS__.invoke,
+    );
+    const field = host.querySelector<HTMLInputElement>(".start input")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "good:key");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press("Connect");
+    await press("Make my first picture");
+    await firstPress();
+    expect(s.submitted[0]).toContain("fal:gemini_omni");
+  });
+
+  it.each([
+    ["only an OpenAI key", ["openai"], false],
+    ["only Ollama", [], true],
+  ])("says what works today with %s", async (_who, keys, ollama) => {
+    shell(keys as string[], ollama as boolean);
+    await start();
+    expect(generate().textContent).toBe("Add a fal key");
+    expect(note()).toContain("fal key");
+  });
+});

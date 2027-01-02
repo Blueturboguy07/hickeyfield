@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   LOCAL_PROVIDER,
   PRIMARY_PROVIDER,
   PROVIDER_CATALOG,
+  canGenerate,
   isAppConfigured,
+  keyedProviders,
   keyStateComplete,
   keyStatusLabel,
   localStatusLabel,
@@ -13,35 +16,36 @@ import {
 
 describe("isAppConfigured", () => {
   it("is false with nothing configured", () => {
-    expect(isAppConfigured([], null)).toBe(false);
+    expect(isAppConfigured([])).toBe(false);
   });
 
-  it("is true as soon as one hosted provider has a key", () => {
-    expect(isAppConfigured(["fal"], null)).toBe(true);
+  it("is true as soon as one key can make something", () => {
+    expect(isAppConfigured(["local", "fal"])).toBe(true);
+    expect(isAppConfigured(["higgsfield"])).toBe(true);
   });
 
-  it("does not count local just because it needs no key", () => {
-    // The Rust vault reports Local as configured unconditionally. Trusting that
-    // makes a fresh install look ready when nothing can actually run.
-    expect(isAppConfigured(["local"], { comfyui: false, ollama: false })).toBe(
-      false,
-    );
-    expect(isAppConfigured(["local"], null)).toBe(false);
+  it("does not count a key that makes nothing, and not local", () => {
+    // The Rust vault reports Local as configured unconditionally, and the app
+    // has no client for it. Trusting either makes the app look ready.
+    expect(isAppConfigured(["local"])).toBe(false);
+    expect(isAppConfigured(["local", "openai", "google"])).toBe(false);
+  });
+});
+
+describe("canGenerate", () => {
+  it("is the same list as in the core", () => {
+    const rust = readFileSync("../crates/hickeyfield-core/src/provider.rs", "utf8");
+    const list = rust.split("pub fn has_adapter(self) -> bool {")[1].split("}")[0];
+    const works = [...list.matchAll(/ProviderId::(\w+)/g)].map((m) => m[1].toLowerCase());
+    expect(works.length).toBeGreaterThan(0);
+    expect(PROVIDER_CATALOG.map((p) => p.slug).filter(canGenerate)).toEqual(works);
   });
 
-  it("counts local once something is actually listening", () => {
-    expect(isAppConfigured(["local"], { comfyui: true, ollama: false })).toBe(
-      true,
-    );
-    expect(isAppConfigured(["local"], { comfyui: false, ollama: true })).toBe(
-      true,
-    );
-  });
-
-  it("is true when a hosted key exists even with local down", () => {
-    expect(
-      isAppConfigured(["local", "fal"], { comfyui: false, ollama: false }),
-    ).toBe(true);
+  it("puts what works today first", () => {
+    expect(keyedProviders(PROVIDER_CATALOG).map((p) => p.slug).slice(0, 2)).toEqual([
+      "fal",
+      "higgsfield",
+    ]);
   });
 });
 

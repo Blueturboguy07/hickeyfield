@@ -1,4 +1,5 @@
 import type { Model, Modality } from "../types";
+import { selectRoute } from "../lib/variants";
 import { Overlay } from "./Overlay";
 import { RouteIcon } from "./Icons";
 
@@ -74,7 +75,7 @@ export function ModelPicker({
                         {/* Never the raw id: that is a slug, not a description. */}
                         {runnable
                           ? (model.subtitle ?? "")
-                          : (model.routes[0]?.unavailableReason ??
+                          : (selectRoute(model)?.unavailableReason ??
                             "No usable route")}
                       </span>
                     </button>

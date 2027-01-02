@@ -1,3 +1,4 @@
+import { canGenerate } from "./providers";
 import type {
   GenSettings,
   Model,
@@ -64,11 +65,39 @@ export function selectRoute(
   preferredRouteId?: string | null,
 ): Route | null {
   if (!model || model.routes.length === 0) return null;
-  if (preferredRouteId) {
-    const match = model.routes.find((r) => r.id === preferredRouteId);
-    if (match) return match;
-  }
-  return model.routes[0];
+  const match = model.routes.find((r) => r.id === preferredRouteId);
+  if (match && usable(match)) return match;
+  // The first route is often one that this app has no client for (Google for
+  // Gemini Omni), and the shell refuses it. With no usable route, name one that
+  // a key would open.
+  return (
+    model.routes.find(usable) ??
+    match ??
+    model.routes.find((r) => canGenerate(r.provider)) ??
+    model.routes[0]
+  );
+}
+
+const usable = (r: Route): boolean => r.available !== false;
+
+/**
+ * The model that the rail shows. The current one stays if it can run. If not,
+ * a model that can run takes its place, launch models first.
+ */
+export function selectModel(
+  models: Model[],
+  currentId?: string | null,
+): Model | null {
+  const runs = models.filter((m) => m.routes.some(usable));
+  return (
+    runs.find((m) => m.id === currentId) ??
+    runs.find((m) => m.isLaunch) ??
+    runs[0] ??
+    models.find((m) => m.id === currentId) ??
+    models.find((m) => m.isLaunch) ??
+    models[0] ??
+    null
+  );
 }
 
 export function routeLabel(route: Route | null | undefined): string {
