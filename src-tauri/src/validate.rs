@@ -177,11 +177,19 @@ pub fn validate(provider: ProviderId, key: &str, secret: Option<&str>) -> Valida
                 _ => explain(status, &body, name),
             }
         }
-        Err(e) if e.is_timeout() => Validation::bad(format!("{name} did not respond in time")),
-        Err(e) if e.is_connect() => {
-            Validation::bad(format!("could not reach {name} — check your connection"))
-        }
-        Err(e) => Validation::bad(format!("could not reach {name}: {e}")),
+        Err(e) => explain_failure(e, name),
+    }
+}
+
+/// No answer at all. `without_url`, because this text is on the screen and the
+/// address of the Google probe has the key in it.
+fn explain_failure(e: reqwest::Error, name: &str) -> Validation {
+    if e.is_timeout() {
+        Validation::bad(format!("{name} did not respond in time"))
+    } else if e.is_connect() {
+        Validation::bad(format!("could not reach {name} — check your connection"))
+    } else {
+        Validation::bad(format!("could not reach {name}: {}", e.without_url()))
     }
 }
 
@@ -277,6 +285,19 @@ mod tests {
         assert!(!FAL_PROBE.contains("/requests/"));
         let wrong = r#"{"error":{"type":"authorization_error","message":"Invalid API key"}}"#;
         assert!(explain(401, wrong, "fal.ai").detail.contains("rejected"));
+    }
+
+    #[test]
+    fn a_broken_connection_never_shows_the_key() {
+        // A server that hangs up: not a timeout, not a refused connection.
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/?key=SECRET", server.local_addr().unwrap());
+        std::thread::spawn(move || drop(server.accept()));
+        let e = client().unwrap().get(url).send().unwrap_err();
+        assert!(e.to_string().contains("SECRET"), "got: {e}");
+        let v = explain_failure(e, "Google");
+        assert!(v.detail.contains("could not reach Google"));
+        assert!(!v.detail.contains("SECRET"), "got: {}", v.detail);
     }
 
     #[test]
