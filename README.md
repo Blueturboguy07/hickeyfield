@@ -19,18 +19,21 @@ generator (library, audio, studios) are not built yet.
 
 ## Install
 
-The guided install walks you through it start to finish, on macOS or Windows:
+On a Mac with Apple silicon and macOS 13 or later, install it from its page:
 
 **[publikhq.com/hickeyfield](https://publikhq.com/hickeyfield)**
 
-Or build it yourself — see [Development](#development).
+There is no Windows download. On Windows, build it yourself: see
+[On Windows](#on-windows).
 
 On the first start the app shows three steps: open [fal.ai](https://fal.ai) and
 make an account, make a key there and copy it, paste it into the app. The app
 tests the key and tells you if it works. You pay fal for what you make, and fal
-may ask you to add money first. This one key is enough for everything the app
-can currently reach. Keys from other providers, a whole `.env` file and the
-local way are behind **I have keys from other providers**.
+may ask you to add money first. Most models run on this one key. A Higgsfield
+key works for the models that show `higgsfield` in the model list. You can save
+keys of the other providers (behind **I have keys from other providers**), but
+the app cannot make anything with them today, and not with a local ComfyUI or
+Ollama.
 
 ## Sign in with publik
 
@@ -148,6 +151,21 @@ cargo deny check
 **Always build through `tauri build`** (or `scripts/build-macos.sh`), never a
 bare `cargo build`. A plain cargo build does not bundle the frontend, and the
 resulting app opens to a blank white window.
+
+### On Windows
+
+It also needs the Microsoft C++ Build Tools. Run this in Git Bash:
+
+```sh
+./scripts/fetch-ffmpeg.sh --target x86_64-pc-windows-msvc
+cd ui && pnpm install && cd ..
+ui/node_modules/.bin/tauri build --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
+The installer is in `target/release/bundle/nsis`. These are the steps of our CI,
+which builds it on each pull request. Nobody has tried the app on Windows by
+hand, and a build without a publik app token stops at the sign-in (see
+[Sign in with publik](#sign-in-with-publik)).
 
 ### Releasing on macOS
 
