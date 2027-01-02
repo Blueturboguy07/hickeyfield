@@ -28,6 +28,9 @@
  * for the vermilion brand accent, which is the only solid-filled colour. */
 .feed-error {
   display: flex;
+  /* In the smallest window the buttons go below the text, or the text gets one
+   * letter per line. */
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-300);
   padding: var(--space-300) var(--space-400);
@@ -38,7 +41,7 @@
 }
 
 .feed-error-text {
-  flex: 1;
+  flex: 1 1 10rem;
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.45;
@@ -47,8 +50,12 @@
   overflow-wrap: anywhere;
 }
 
+.feed-error-setup,
 .feed-error-dismiss {
   flex: none;
+}
+
+.feed-error-dismiss {
   color: var(--danger);
 }
 

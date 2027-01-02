@@ -42,6 +42,7 @@ import {
   sourceKey,
 } from "./lib/media-input";
 import {
+  LOCAL_PROVIDER,
   PROVIDER_CATALOG,
   isAppConfigured,
   type LocalEndpoints,
@@ -487,6 +488,10 @@ export default function App() {
 
   const runningCount = jobs.filter((j) => isRunning(j.status)).length;
   const needsSetup = configured !== null && !isAppConfigured(configured, local);
+  // With ComfyUI or Ollama running the app counts as set up, so a person with
+  // no key can still press Generate and be refused.
+  const noKey =
+    configured !== null && !configured.some((slug) => slug !== LOCAL_PROVIDER);
 
   const skipOnboarding = useCallback(() => {
     try {
@@ -496,6 +501,14 @@ export default function App() {
     }
     setOverlay(null);
   }, []);
+
+  /** From "It works" to the first picture: a still is the quickest, cheapest start. */
+  const goToFirstPicture = useCallback(() => {
+    setOverlay(null);
+    if (useCases.some((u) => u.slug === "text-to-image")) setTab("text-to-image");
+    // After the overlay has given the focus back.
+    window.setTimeout(() => document.getElementById("prompt-input")?.focus(), 0);
+  }, [useCases]);
 
   // "Report a Bug": the button stands directly left of Settings.
   const settingsButton = useRef<HTMLButtonElement>(null);
@@ -570,6 +583,14 @@ export default function App() {
         <ResultsFeed
           error={submitError}
           onDismissError={() => setSubmitError(null)}
+          onSetup={
+            noKey
+              ? () => {
+                  setSubmitError(null);
+                  setOverlay("onboarding");
+                }
+              : undefined
+          }
           jobs={jobs}
           selectedId={selectedId}
           onSelect={setSelectedId}
@@ -612,6 +633,7 @@ export default function App() {
         open={overlay === "onboarding"}
         onClose={() => setOverlay(null)}
         onSkip={skipOnboarding}
+        onFirstPicture={goToFirstPicture}
         catalog={catalog}
         states={states}
         local={local}

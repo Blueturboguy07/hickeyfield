@@ -247,3 +247,20 @@ export function validationView(state: ValidationState): ValidationView | null {
       };
   }
 }
+
+/** What a failed key test means for the person who pasted the key. */
+export type KeyProblem = "rejected" | "no-credit" | "offline" | "busy" | "unknown";
+
+/**
+ * Sort the sentence from `validate_key` (src-tauri/src/validate.rs) by what the
+ * person has to do next. A sentence this does not know is "unknown", never
+ * "rejected": only a real refusal may say that the key is wrong.
+ */
+export function keyProblem(detail: string): KeyProblem {
+  if (detail.includes("rejected this key")) return "rejected";
+  if (detail.includes("no credit")) return "no-credit";
+  if (detail.includes("could not reach")) return "offline";
+  if (detail.includes("having problems") || detail.includes("did not respond"))
+    return "busy";
+  return "unknown";
+}

@@ -16,7 +16,7 @@ import { CheckIcon, ExternalIcon, EyeIcon, EyeOffIcon, TrashIcon } from "./Icons
  * to reach `set_key`, and nothing reads it back afterwards. The bridge returns
  * booleans only, so there is no path by which a stored key could be rendered.
  */
-function SecretInput({
+export function SecretInput({
   id,
   label,
   placeholder,
