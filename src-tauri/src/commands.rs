@@ -1267,10 +1267,11 @@ mod tests {
     }
 
     #[test]
-    fn local_is_available_with_no_key_at_all() {
-        // The free tier. Local needs no credential and has a client, so it must
-        // never be greyed out for want of a key.
+    fn local_is_not_offered_because_it_has_no_client() {
+        // It needs no key, so without this reason the picker would offer it, and
+        // then each try fails.
         let (ok, why) = route_state(ProviderId::Local, "comfy/x", &[]);
-        assert!(ok, "local should be usable with no keys: {why:?}");
+        assert!(!ok);
+        assert!(why.unwrap().contains("has no client"));
     }
 }

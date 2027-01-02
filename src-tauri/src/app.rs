@@ -635,8 +635,6 @@ mod tests {
 
     #[test]
     fn local_needs_no_credential() {
-        // The genuinely free tier. If this ever starts requiring a key, the
-        // free-tier promise in the README is broken.
         assert!(!ProviderId::Local.needs_key());
     }
 }
