@@ -32,6 +32,22 @@ impl Validation {
             detail: detail.into(),
         }
     }
+
+    /// May the tested key take the place of a stored one? Not when the provider
+    /// refused it, and not when nobody could ask: the stored one may work, and
+    /// most providers show a key only once. The same rule is `mayStore` in
+    /// ui/src/lib/providers.ts.
+    pub fn may_replace(&self) -> bool {
+        self.ok
+            || ![
+                "rejected this key",
+                "could not reach",
+                "having problems",
+                "did not respond",
+            ]
+            .iter()
+            .any(|p| self.detail.contains(p))
+    }
 }
 
 /// Phrases providers use when they mean "this key is wrong". Needed because
@@ -237,6 +253,7 @@ mod tests {
             tauri::async_runtime::block_on(crate::commands::validate_key(
                 provider.into(),
                 key.map(String::from),
+                None,
             ))
         };
         // The typed value is the one under test, so a blank one asks nobody.
@@ -245,6 +262,18 @@ mod tests {
         // through it, so it fails if the blocking thread is ever taken away.
         assert!(run("local", None).is_ok());
         assert!(run("nobody", None).is_err());
+    }
+
+    #[test]
+    fn only_a_key_that_was_not_refused_may_replace_a_stored_one() {
+        for status in [401, 403, 500] {
+            assert!(!explain(status, "", "fal.ai").may_replace(), "{status}");
+        }
+        assert!(!explain_fal(429, "").may_replace());
+        // No money, and a provider whose test cannot say yes: the key is not wrong.
+        for status in [200, 402, 404] {
+            assert!(explain(status, "", "fal.ai").may_replace(), "{status}");
+        }
     }
 
     #[test]

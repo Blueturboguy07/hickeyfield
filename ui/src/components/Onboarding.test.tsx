@@ -29,11 +29,11 @@ const on = {
   onChanged: vi.fn(),
 };
 
-const render = (open = true) =>
+const render = (open = true, hasKey = false) =>
   act(async () =>
     root.render(
       // A new onClose on each render, as the app does it.
-      <Onboarding open={open} {...on} onClose={() => on.onClose()} catalog={PROVIDER_CATALOG} states={[]} local={null} />,
+      <Onboarding open={open} {...on} onClose={() => on.onClose()} catalog={PROVIDER_CATALOG} states={hasKey ? [{ provider: "fal", hasKey, hasSecret: false, needsKey: true, needsSecret: false }] : []} local={null} />,
     ),
   );
 const text = () => host.textContent ?? "";
@@ -109,6 +109,19 @@ describe("the first screen", () => {
     expect(text()).toContain(shown);
     expect(field().value).toBe(KEY);
     expect(setKey).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["could not reach fal.ai — check your connection", "Check your internet connection"],
+    ["fal.ai is having problems — try again shortly", "fal does not answer right now"],
+  ])("keeps a stored key when nobody could check the new one: %s", async (detail, shown) => {
+    await render(true, true);
+    answers(false, detail);
+    await type(KEY);
+    await press("Connect");
+    expect(text()).toContain(shown);
+    expect(text()).toContain("The key from before stays saved.");
+    expect(setKey).not.toHaveBeenCalled();
   });
 
   it("does not let a late refusal touch a newer key", async () => {

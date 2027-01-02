@@ -220,6 +220,8 @@ export type ValidationState =
   | { kind: "testing" }
   | { kind: "ok"; detail: string }
   | { kind: "bad"; detail: string }
+  /** Stored, but the test did not say that the key works. */
+  | { kind: "saved"; detail: string }
   /** `validate_key` is not reachable — no Tauri shell, or an older Rust build. */
   | { kind: "unavailable" };
 
@@ -257,6 +259,8 @@ export function validationView(state: ValidationState): ValidationView | null {
       return { label: clamp(state.detail) || "Key works", tone: "ok" };
     case "bad":
       return { label: clamp(state.detail) || "Key rejected", tone: "bad" };
+    case "saved":
+      return { label: clamp(`Saved. ${state.detail}`), tone: "neutral" };
     case "unavailable":
       return {
         label: "Testing needs the desktop app",
@@ -281,6 +285,15 @@ export function keyProblem(detail: string): KeyProblem {
     return "busy";
   return "unknown";
 }
+
+/**
+ * May a typed key be stored? Not one that the provider refused. And when nobody
+ * could check it, a stored key stays: it may work, and fal shows a key only once.
+ * The same rule is `may_replace` in src-tauri/src/validate.rs, for the .env import.
+ */
+export const mayStore = (problem: KeyProblem | null, replaces: boolean): boolean =>
+  problem !== "rejected" &&
+  !(replaces && (problem === "offline" || problem === "busy"));
 
 /**
  * Was a generation refused because its key is missing? (The sentences are in

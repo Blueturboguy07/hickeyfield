@@ -3,8 +3,10 @@ import { openExternal, setKey, validateKey, type KeyState } from "../api";
 import {
   canGenerate,
   keyLimit,
+  keyProblem,
   keyStateComplete,
   keyStatusLabel,
+  mayStore,
   validationView,
   type ProviderInfo,
   type ValidationState,
@@ -124,9 +126,28 @@ export function ProviderRow({
   const save = useCallback(async () => {
     const key = keyDraft.trim();
     const secret = secretDraft.trim();
-    if (!key && !secret) return;
+    if ((!key && !secret) || busy) return;
     setBusy(true);
     setStoreError(null);
+    setValidation({ kind: "testing" });
+    // Tested before it is stored, as on the first screen (FirstKey). What is
+    // not typed is taken from the store: a secret alone is tested with its key.
+    const res = await validateKey(info.slug, key || undefined, secret || undefined);
+    const problem = !res || res.ok ? null : keyProblem(res.detail);
+    const replaces = (key && presence.hasKey) || (secret && presence.hasSecret);
+    if (!mayStore(problem, Boolean(replaces))) {
+      const half = info.needsSecret && !(key && secret);
+      setValidation({
+        kind: "bad",
+        detail: `${replaces ? "The old key stays" : "Not saved"}. ${
+          half && problem === "rejected"
+            ? "Enter the key and its secret together."
+            : res?.detail
+        }`,
+      });
+      setBusy(false);
+      return;
+    }
     try {
       if (key) await setKey(info.slug, key, false);
       if (secret) await setKey(info.slug, secret, true);
@@ -135,17 +156,31 @@ export function ProviderRow({
       // user loses a key they just pasted.
       setKeyDraft("");
       setSecretDraft("");
-      setValidation({ kind: "idle" });
+      setValidation(
+        !res
+          ? { kind: "idle" }
+          : { kind: res.ok ? "ok" : "saved", detail: res.detail },
+      );
       onChanged();
     } catch (e) {
       // A keychain write really can be refused — a locked login keychain, a
       // denied prompt. Swallowing that would leave the row saying "Not set"
       // with no explanation.
+      setValidation({ kind: "idle" });
       setStoreError(describe(e, "Could not store the key"));
     } finally {
       setBusy(false);
     }
-  }, [info.slug, keyDraft, secretDraft, onChanged]);
+  }, [
+    info.slug,
+    info.needsSecret,
+    keyDraft,
+    secretDraft,
+    busy,
+    presence.hasKey,
+    presence.hasSecret,
+    onChanged,
+  ]);
 
   const test = useCallback(async () => {
     setValidation({ kind: "testing" });
@@ -212,7 +247,7 @@ export function ProviderRow({
               presence.hasKey ? "Replace stored key" : "Paste API key"
             }
             value={keyDraft}
-            onChange={setKeyDraft}
+            onChange={(next) => busy || setKeyDraft(next)}
             onCommit={() => void save()}
           />
         ) : null}
@@ -224,7 +259,7 @@ export function ProviderRow({
               presence.hasSecret ? "Replace stored secret" : "Paste API secret"
             }
             value={secretDraft}
-            onChange={setSecretDraft}
+            onChange={(next) => busy || setSecretDraft(next)}
             onCommit={() => void save()}
           />
         ) : null}

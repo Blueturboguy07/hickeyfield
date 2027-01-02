@@ -91,7 +91,7 @@ pub fn provider_info() -> Vec<hickeyfield_core::ProviderInfo> {
 /// Make a real authenticated read against the provider. "Key is set" and "key
 /// works" are different facts, and only the second one is useful.
 ///
-/// `candidate` is a key that a person just typed. It is tested before it is
+/// `candidate` (and `candidate_secret`) is what a person just typed. It is tested before it is
 /// stored, so a wrong one never replaces a key that works: fal shows a key only
 /// once, and a lost one cannot be read again.
 ///
@@ -102,6 +102,7 @@ pub fn provider_info() -> Vec<hickeyfield_core::ProviderInfo> {
 pub async fn validate_key(
     provider: String,
     candidate: Option<String>,
+    candidate_secret: Option<String>,
 ) -> Result<crate::validate::Validation, String> {
     let p =
         ProviderId::from_slug(&provider).ok_or_else(|| format!("unknown provider: {provider}"))?;
@@ -109,8 +110,8 @@ pub async fn validate_key(
         let key = candidate
             .or_else(|| vault::get(p, false))
             .unwrap_or_default();
-        let secret = vault::get(p, true);
-        crate::validate::validate(p, key.trim(), secret.as_deref())
+        let secret = candidate_secret.or_else(|| vault::get(p, true));
+        crate::validate::validate(p, key.trim(), secret.as_deref().map(str::trim))
     })
     .await
     .map_err(|e| e.to_string())
@@ -127,23 +128,59 @@ pub struct ImportReport {
 /// The text never touches disk and is not logged — it is a bag of secrets that
 /// happens to arrive as one string.
 #[tauri::command]
-pub fn import_env(text: String) -> Result<ImportReport, String> {
-    let parsed = hickeyfield_core::parse_env(&text);
-    let mut imported = Vec::new();
-    for k in parsed.keys {
-        let Some(p) = ProviderId::from_slug(&k.provider) else {
-            continue;
-        };
-        vault::set(p, k.secret_half, &k.value)?;
-        let name = p.display_name().to_string();
-        if !imported.contains(&name) {
-            imported.push(name);
-        }
-    }
-    Ok(ImportReport {
-        imported,
+pub async fn import_env(text: String) -> Result<ImportReport, String> {
+    tauri::async_runtime::spawn_blocking(move || import_keys(&text))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn import_keys(text: &str) -> Result<ImportReport, String> {
+    let parsed = hickeyfield_core::parse_env(text);
+    let mut report = ImportReport {
+        imported: Vec::new(),
         unknown: parsed.unknown,
-    })
+    };
+    for p in ProviderId::ALL {
+        // The last line for a name wins, as in a shell.
+        let new = |half: bool| {
+            parsed
+                .keys
+                .iter()
+                .rev()
+                .find(|k| k.provider == p.slug() && k.secret_half == half)
+                .map(|k| k.value.clone())
+        };
+        let (key, secret) = (new(false), new(true));
+        if key.is_none() && secret.is_none() {
+            continue;
+        }
+        let (old_key, old_secret) = (vault::get(p, false), vault::get(p, true));
+        let replaces = |new: &Option<String>, old: &Option<String>| {
+            new.is_some() && old.is_some() && new != old
+        };
+        if replaces(&key, &old_key) || replaces(&secret, &old_secret) {
+            let tested = crate::validate::validate(
+                p,
+                key.as_deref().or(old_key.as_deref()).unwrap_or_default(),
+                secret.as_deref().or(old_secret.as_deref()),
+            );
+            if !tested.may_replace() {
+                report.unknown.push(format!(
+                    "{}: the old key stays. {}",
+                    p.display_name(),
+                    tested.detail
+                ));
+                continue;
+            }
+        }
+        for (half, value) in [(false, key), (true, secret)] {
+            if let Some(value) = value {
+                vault::set(p, half, &value)?;
+            }
+        }
+        report.imported.push(p.display_name().to_string());
+    }
+    Ok(report)
 }
 
 // ── Catalogue ──────────────────────────────────────────────────────────────
