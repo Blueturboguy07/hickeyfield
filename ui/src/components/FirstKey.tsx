@@ -11,7 +11,7 @@ type Status =
   | { kind: "idle" }
   | { kind: "testing" }
   | { kind: "ok" }
-  /** The keychain refused the write, so nothing was tested. */
+  /** The keychain refused the write. */
   | { kind: "not-saved"; detail: string }
   | { kind: "bad"; problem: KeyProblem };
 
@@ -64,6 +64,15 @@ export function FirstKey({
     const key = draft.trim();
     if (!key || testing) return;
     setStatus({ kind: "testing" });
+    // Tested before it is stored. A wrong key must not replace one that works
+    // (fal shows a key only once), and with a wrong key stored the app looks
+    // ready: Generate would fail instead of leading back here.
+    const res = await validateKey(info.slug, key);
+    const problem = res?.ok ? null : keyProblem(res?.detail ?? "");
+    if (problem === "rejected") {
+      setStatus({ kind: "bad", problem });
+      return;
+    }
     try {
       await setKey(info.slug, key, false);
     } catch (e) {
@@ -71,19 +80,12 @@ export function FirstKey({
       setStatus({ kind: "not-saved", detail });
       return;
     }
-    const res = await validateKey(info.slug);
-    if (res?.ok) {
+    if (problem) {
+      setStatus({ kind: "bad", problem });
+    } else {
       // The key is in the keychain now, so it does not stay in the page.
       setDraft("");
       setStatus({ kind: "ok" });
-    } else {
-      const problem = keyProblem(res?.detail ?? "");
-      if (problem === "rejected") {
-        // A stored key makes the app look ready: Generate would then fail
-        // instead of leading back here. The typed key stays in the field.
-        await setKey(info.slug, "", false).catch(() => undefined);
-      }
-      setStatus({ kind: "bad", problem });
     }
     onChanged();
   }, [draft, testing, info.slug, onChanged]);

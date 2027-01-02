@@ -87,6 +87,14 @@ fn explain(status: u16, body: &str, provider: &str) -> Validation {
     }
 }
 
+/// fal's catalogue counts the requests of an address before it looks at the key:
+/// a wrong key, and even no key at all, gets a 429 there (seen live on
+/// 2027-01-02). So at fal a 429 proves nothing, and "It works" would be a guess.
+fn explain_fal(status: u16, body: &str) -> Validation {
+    let status = if status == 429 { 503 } else { status };
+    explain(status, body, ProviderId::Fal.display_name())
+}
+
 fn client() -> Option<reqwest::blocking::Client> {
     reqwest::blocking::Client::builder()
         .timeout(Duration::from_secs(15))
@@ -164,7 +172,10 @@ pub fn validate(provider: ProviderId, key: &str, secret: Option<&str>) -> Valida
         Ok(r) => {
             let status = r.status().as_u16();
             let body = r.text().unwrap_or_default();
-            explain(status, &body, name)
+            match provider {
+                ProviderId::Fal => explain_fal(status, &body),
+                _ => explain(status, &body, name),
+            }
         }
         Err(e) if e.is_timeout() => Validation::bad(format!("{name} did not respond in time")),
         Err(e) if e.is_connect() => {
@@ -197,7 +208,35 @@ mod tests {
         // A 429 means the request authenticated and then hit a quota. Telling
         // the user their key is broken would send them to regenerate a key
         // that was fine.
-        assert!(explain(429, "", "fal.ai").ok);
+        assert!(explain(429, "", "OpenAI").ok);
+    }
+
+    #[test]
+    fn a_fal_rate_limit_proves_nothing_about_the_key() {
+        // Captured live with a made-up key, and the same answer with no key.
+        let v = explain_fal(
+            429,
+            r#"{"error":"Too Many Requests","message":"Rate limit exceeded"}"#,
+        );
+        assert!(!v.ok, "got: {}", v.detail);
+        assert!(v.detail.contains("try again"), "got: {}", v.detail);
+        assert!(!v.detail.contains("rejected"));
+    }
+
+    #[test]
+    fn a_typed_key_is_tested_without_being_stored_and_off_the_main_thread() {
+        let run = |provider: &str, key: Option<&str>| {
+            tauri::async_runtime::block_on(crate::commands::validate_key(
+                provider.into(),
+                key.map(String::from),
+            ))
+        };
+        // The typed value is the one under test, so a blank one asks nobody.
+        assert_eq!(run("fal", Some("  ")).unwrap().detail, "no key set");
+        // The blocking HTTP client panics on the async runtime itself. This goes
+        // through it, so it fails if the blocking thread is ever taken away.
+        assert!(run("local", None).is_ok());
+        assert!(run("nobody", None).is_err());
     }
 
     #[test]

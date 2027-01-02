@@ -90,13 +90,30 @@ pub fn provider_info() -> Vec<hickeyfield_core::ProviderInfo> {
 
 /// Make a real authenticated read against the provider. "Key is set" and "key
 /// works" are different facts, and only the second one is useful.
+///
+/// `candidate` is a key that a person just typed. It is tested before it is
+/// stored, so a wrong one never replaces a key that works: fal shows a key only
+/// once, and a lost one cannot be read again.
+///
+/// Async with a blocking thread, because a plain command runs on the main
+/// thread: the window would stand still until the provider answers, for up to
+/// 15 seconds.
 #[tauri::command]
-pub fn validate_key(provider: String) -> Result<crate::validate::Validation, String> {
+pub async fn validate_key(
+    provider: String,
+    candidate: Option<String>,
+) -> Result<crate::validate::Validation, String> {
     let p =
         ProviderId::from_slug(&provider).ok_or_else(|| format!("unknown provider: {provider}"))?;
-    let key = vault::get(p, false).unwrap_or_default();
-    let secret = vault::get(p, true);
-    Ok(crate::validate::validate(p, &key, secret.as_deref()))
+    tauri::async_runtime::spawn_blocking(move || {
+        let key = candidate
+            .or_else(|| vault::get(p, false))
+            .unwrap_or_default();
+        let secret = vault::get(p, true);
+        crate::validate::validate(p, key.trim(), secret.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[derive(Serialize)]

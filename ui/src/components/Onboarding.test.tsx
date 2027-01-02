@@ -78,7 +78,7 @@ describe("the first screen", () => {
     await type(KEY);
     await enter();
     expect(vi.mocked(setKey).mock.calls).toEqual([["fal", KEY, false]]);
-    expect(validateKey).toHaveBeenCalledWith("fal");
+    expect(vi.mocked(validateKey).mock.calls).toEqual([["fal", KEY]]);
     expect(text()).toContain("It works");
     expect(host.innerHTML).not.toContain(KEY);
     expect(document.activeElement).toBe(button("Make my first picture"));
@@ -86,7 +86,7 @@ describe("the first screen", () => {
     expect(on.onFirstPicture).toHaveBeenCalledOnce();
   });
 
-  it("keeps a wrong key in the field, but not in the keychain", async () => {
+  it("keeps a wrong key in the field, and does not touch the keychain", async () => {
     answers(false, REJECTED);
     await type(KEY);
     await press("Connect");
@@ -94,8 +94,9 @@ describe("the first screen", () => {
       "fal does not accept this key",
     );
     expect(field().value).toBe(KEY);
-    // Left in the keychain, it would make the app look ready to generate.
-    expect(setKey).toHaveBeenLastCalledWith("fal", "", false);
+    // A key that works may be in there already. fal shows a key only once, so
+    // overwriting it or taking it out would lose it for good.
+    expect(setKey).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -110,13 +111,30 @@ describe("the first screen", () => {
     expect(setKey).toHaveBeenCalledTimes(1);
   });
 
-  it("says so when the keychain refuses, and tests nothing", async () => {
+  it("does not let a late refusal touch a newer key", async () => {
+    let refuse!: (v: { ok: boolean; detail: string }) => void;
+    vi.mocked(validateKey).mockReturnValueOnce(new Promise((r) => (refuse = r)));
+    await type("wrong:key");
+    await press("Connect");
+    // Closed while fal is slow, opened again, and now the right key.
+    await render(false);
+    await render(true);
+    answers(true, "key works");
+    await type(KEY);
+    await press("Connect");
+    await act(async () => refuse({ ok: false, detail: REJECTED }));
+    expect(vi.mocked(setKey).mock.calls).toEqual([["fal", KEY, false]]);
+    expect(text()).toContain("It works");
+  });
+
+  it("says so when the keychain refuses", async () => {
+    answers(true, "key works");
     vi.mocked(setKey).mockRejectedValueOnce("User interaction is not allowed.");
     await type(KEY);
     await press("Connect");
     expect(text()).toContain("did not let Hickeyfield save the key");
+    expect(text()).not.toContain("It works");
     expect(field().value).toBe(KEY);
-    expect(validateKey).not.toHaveBeenCalled();
   });
 
   it("opens everything from before behind the one link, and starts simple again", async () => {
