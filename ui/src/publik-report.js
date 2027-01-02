@@ -10,7 +10,7 @@
     pictures: 'Screenshots (optional)', picture: 'Screenshot', add: 'Add Screenshot', remove: 'Remove Screenshot', badPicture: 'This picture does not open.',
     email: 'Email (optional)', emailHint: 'We will respond to you within 24 hours', badEmail: 'Check the email address.',
     also: 'Also sent:', key: 'The publik key of this app goes with it too, if there is one. When you are signed in, we can then answer to your publik account.', send: 'Send Report', sending: 'Sending...', sent: 'Report sent', thanks: 'Thank you. It is now with the people who build {app}.', reply: 'We will respond to you within 24 hours.', done: 'Done',
-    failed: 'We could not send your report. Look at your connection, then press Send Report again.', kept: 'Your text stays here.',
+    failed: 'The report was not sent. Check your internet connection and try again.', kept: 'Your text stays here.',
     stepTitle: 'Found a bug? Have an idea?', stepText: 'Press this button {place} at any time. Tell us what is broken, what you miss, or what you think of {app}.', stepPlace: 'at the top right',
     stepReply: 'Leave your email, and we will respond to you within 24 hours.', stepSend: 'Send Feedback', stepOk: 'Got It',
   }
@@ -164,10 +164,15 @@ dialog.step { overflow-y: auto; text-align: center; text-wrap: balance; font-siz
   }
   /** 0 (black) to 255 (white), or null when the color is transparent. */
   function light(color) {
-    probe ??= el('canvas', { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
-    probe.clearRect(0, 0, 1, 1); probe.fillStyle = color; probe.fillRect(0, 0, 1, 1)
-    const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data
-    return a < 128 ? null : r * .3 + g * .59 + b * .11
+    // Nearly every color comes as rgb(). Only another form needs the canvas, and that can fail: a busy iPhone has no drawing process for it.
+    const plain = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(color)
+    let [, r, g, b, a = 1] = plain ?? []
+    if (!plain) try {
+      probe ??= el('canvas', { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })
+      probe.clearRect(0, 0, 1, 1); probe.fillStyle = color; probe.fillRect(0, 0, 1, 1);
+      [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data; a /= 255
+    } catch { probe = null; return null }
+    return a < .5 ? null : r * .3 + g * .59 + b * .11
   }
   /** The app's own colors, or a light or dark set that fits what lies under the point (x, y). */
   function paint(host, x, y) {
