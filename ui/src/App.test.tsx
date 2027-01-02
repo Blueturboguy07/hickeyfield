@@ -149,6 +149,14 @@ describe("Generate", () => {
     expect(submitted[0]).toContain("higgsfield:veo3_1");
   });
 
+  it("names the missing key when an old job comes back with Rerun", async () => {
+    shell(["higgsfield"]);
+    await start();
+    await press("Rerun");
+    await firstPress();
+    expect(note()).toBe("Needs a fal key. Or pick another model.");
+  });
+
   it("follows a key that comes in later", async () => {
     const s = shell([]);
     await start();
