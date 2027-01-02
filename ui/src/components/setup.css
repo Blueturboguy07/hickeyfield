@@ -183,6 +183,8 @@
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.5;
+  /* A keychain may answer with one long word. */
+  overflow-wrap: anywhere;
 }
 
 /* --text-secondary is under 4.5:1 on this surface, too faint for the only

@@ -19,7 +19,7 @@ export const ResultsFeed = forwardRef<
     /** Last submit failure, or null. Rendered above the feed. */
     error?: string | null;
     onDismissError?: () => void;
-    /** Set while no key is stored: the way from a refusal to the first screen. */
+    /** Set when a key is missing: the way from a refusal to the first screen. */
     onSetup?: () => void;
     selectedId: string | null;
     onSelect: (id: string) => void;

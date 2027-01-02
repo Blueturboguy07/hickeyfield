@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openExternal, setKey, validateKey } from "../api";
-import { PROVIDER_CATALOG, keyProblem } from "../lib/providers";
+import { PROVIDER_CATALOG, isMissingKey, keyProblem } from "../lib/providers";
 import { Onboarding } from "./Onboarding";
 import { ResultsFeed } from "./ResultsFeed";
 
@@ -175,7 +175,16 @@ it("knows every sentence the core says about a failed key test", () => {
   expect(keyProblem("could not verify against fal.ai (HTTP 404)")).toBe("unknown");
 });
 
-it("leads from a refused generation back to the first screen while there is no key", async () => {
+it("knows a refusal for a missing key, whatever other keys are stored", () => {
+  const rust = readFileSync("../crates/hickeyfield-core/src/route.rs", "utf8").split("#[cfg(test)]")[0];
+  for (const said of ["no key is set for that provider", "add a key for one of"]) {
+    expect(rust).toContain(said);
+    expect(isMissingKey(`the pinned route fal:x cannot be used: ${said}`)).toBe(true);
+  }
+  expect(isMissingKey("Hickeyfield has no client for that provider yet")).toBe(false);
+});
+
+it("leads from a refused generation back to the first screen when a key is missing", async () => {
   const onSetup = vi.fn();
   const feed = (setup?: () => void) =>
     act(async () =>

@@ -42,9 +42,9 @@ import {
   sourceKey,
 } from "./lib/media-input";
 import {
-  LOCAL_PROVIDER,
   PROVIDER_CATALOG,
   isAppConfigured,
+  isMissingKey,
   type LocalEndpoints,
   type ProviderInfo,
 } from "./lib/providers";
@@ -488,10 +488,6 @@ export default function App() {
 
   const runningCount = jobs.filter((j) => isRunning(j.status)).length;
   const needsSetup = configured !== null && !isAppConfigured(configured, local);
-  // With ComfyUI or Ollama running the app counts as set up, so a person with
-  // no key can still press Generate and be refused.
-  const noKey =
-    configured !== null && !configured.some((slug) => slug !== LOCAL_PROVIDER);
 
   const skipOnboarding = useCallback(() => {
     try {
@@ -583,8 +579,10 @@ export default function App() {
         <ResultsFeed
           error={submitError}
           onDismissError={() => setSubmitError(null)}
+          // With Ollama running, or with a key that no model here uses yet, the
+          // app counts as set up, so Generate is pressed and refused.
           onSetup={
-            noKey
+            submitError && isMissingKey(submitError)
               ? () => {
                   setSubmitError(null);
                   setOverlay("onboarding");

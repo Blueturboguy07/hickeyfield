@@ -264,3 +264,12 @@ export function keyProblem(detail: string): KeyProblem {
     return "busy";
   return "unknown";
 }
+
+/**
+ * Was a generation refused because its key is missing? (The sentences are in
+ * crates/hickeyfield-core/src/route.rs.) A key that is stored says nothing here:
+ * a person with only an OpenAI key gets the same refusal as a person with none.
+ */
+export const isMissingKey = (refusal: string): boolean =>
+  refusal.includes("no key is set for that provider") ||
+  refusal.includes("add a key for one of");
