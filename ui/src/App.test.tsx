@@ -103,3 +103,22 @@ describe("the question before a generation is deleted", () => {
     expect(dialogs()).toEqual([]);
   });
 });
+
+describe("the app behind an open window", () => {
+  it("cannot be reached with the Tab key", async () => {
+    shell(["fal"]);
+    await start();
+    const behind = [".titlebar", ".workspace"].map((s) => host.querySelector(s)!);
+    expect(behind.map((e) => e.hasAttribute("inert"))).toEqual([false, false]);
+    for (const [open, close] of [
+      ["Settings", "Done"],
+      [/^Delete/, "Keep it"],
+    ] as const) {
+      await press(open);
+      expect(behind.map((e) => e.hasAttribute("inert"))).toEqual([true, true]);
+      expect(host.querySelector<HTMLElement>(".overlay-backdrop")!.tabIndex).toBe(-1);
+      await press(close);
+      expect(behind.map((e) => e.hasAttribute("inert"))).toEqual([false, false]);
+    }
+  });
+});

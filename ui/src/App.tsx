@@ -506,6 +506,9 @@ export default function App() {
     window.setTimeout(() => document.getElementById("prompt-input")?.focus(), 0);
   }, [useCases]);
 
+  // A window lies over the app: nothing behind it takes the focus or a click.
+  const covered = overlay !== null || pendingDelete !== null;
+
   // "Report a Bug": the button stands directly left of Settings.
   const settingsButton = useRef<HTMLButtonElement>(null);
   useEffect(() => PublikReport.mount({ before: settingsButton.current }), []);
@@ -520,7 +523,7 @@ export default function App() {
 
   return (
     <div className="shell">
-      <header className="titlebar" data-tauri-drag-region>
+      <header className="titlebar" data-tauri-drag-region inert={covered}>
         <span className="wordmark">HICKEYFIELD</span>
         <span className="titlebar-meta">
           {runningCount > 0 ? (
@@ -541,7 +544,7 @@ export default function App() {
         </span>
       </header>
 
-      <div className="workspace">
+      <div className="workspace" inert={covered}>
         <SettingsRail
           useCases={useCases}
           tab={tab}
