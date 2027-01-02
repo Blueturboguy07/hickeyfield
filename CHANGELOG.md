@@ -10,7 +10,7 @@ Older releases: https://github.com/Blueturboguy07/hickeyfield/releases
 
 - The app tests the key at once. If it does not work, the app says why and what to do.
 - All other providers and the import of a `.env` file are behind "I have keys from other providers".
-- "Test" in Settings now says that a good fal key works. Before, it said that it could not verify the key.
+- The test of a fal key in Settings is repaired too.
 - If you press Generate without a key, a button takes you to the three steps.
 
 ## 0.1.7
