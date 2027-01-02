@@ -23,9 +23,14 @@ The guided install walks you through it start to finish, on macOS or Windows:
 
 **[publikhq.com/hickeyfield](https://publikhq.com/hickeyfield)**
 
-Or build it yourself — see [Development](#development). You will need a key from
-at least one provider; [fal.ai](https://fal.ai) alone is enough to use
-everything the app can currently reach.
+Or build it yourself — see [Development](#development).
+
+On the first start the app shows three steps: open [fal.ai](https://fal.ai) and
+make an account, make a key there and copy it, paste it into the app. The app
+tests the key and tells you if it works. You pay fal for what you make, and fal
+may ask you to add money first. This one key is enough for everything the app
+can currently reach. Keys from other providers, a whole `.env` file and the
+local way are behind **I have keys from other providers**.
 
 ## Sign in with publik
 

@@ -46,6 +46,16 @@ const REJECTION_PHRASES: [&str; 6] = [
     "authentication",
 ];
 
+/// fal locks an account with no money and answers 403. That is not a bad key: a
+/// new key would change nothing.
+const NO_CREDIT_PHRASE: &str = "exhausted balance";
+
+/// The catalogue, which a fal `API` key may read (fal.ai/docs, "Key permissions").
+/// A wrong key gets a 401 here. The status of a made-up request is not a usable
+/// probe: fal answers 404 when it does not refuse the key, and a 404 is "could
+/// not verify", so a good key never passed.
+const FAL_PROBE: &str = "https://api.fal.ai/v1/models?limit=1";
+
 /// Turn a response into something a person can act on. "401" is not an
 /// instruction; "the key was rejected" is.
 ///
@@ -53,13 +63,12 @@ const REJECTION_PHRASES: [&str; 6] = [
 /// green-lights a dead key is worse than no test — the user goes on to blame
 /// the app when a generation fails.
 fn explain(status: u16, body: &str, provider: &str) -> Validation {
-    let looks_rejected = {
-        let lower = body.to_ascii_lowercase();
-        REJECTION_PHRASES.iter().any(|p| lower.contains(p))
-    };
+    let lower = body.to_ascii_lowercase();
+    let looks_rejected = REJECTION_PHRASES.iter().any(|p| lower.contains(p));
 
     match status {
         200..=299 => Validation::ok("key works"),
+        403 if lower.contains(NO_CREDIT_PHRASE) => explain(402, "", provider),
         401 | 403 => Validation::bad(format!(
             "{provider} rejected this key — check it was copied whole, and that it has not been revoked"
         )),
@@ -76,6 +85,14 @@ fn explain(status: u16, body: &str, provider: &str) -> Validation {
             "could not verify against {provider} (HTTP {other}) — the key may still be fine"
         )),
     }
+}
+
+/// fal's catalogue counts the requests of an address before it looks at the key:
+/// a wrong key, and even no key at all, gets a 429 there (seen live on
+/// 2027-01-02). So at fal a 429 proves nothing, and "It works" would be a guess.
+fn explain_fal(status: u16, body: &str) -> Validation {
+    let status = if status == 429 { 503 } else { status };
+    explain(status, body, ProviderId::Fal.display_name())
 }
 
 fn client() -> Option<reqwest::blocking::Client> {
@@ -114,11 +131,8 @@ pub fn validate(provider: ProviderId, key: &str, secret: Option<&str>) -> Valida
 
     let name = provider.display_name();
     let req = match provider {
-        // fal has no cheap list endpoint on the queue host; a HEAD against the
-        // queue with a bad path still authenticates first, so 401 vs 404
-        // distinguishes a bad key from a good one.
         ProviderId::Fal => http
-            .get("https://queue.fal.run/fal-ai/flux/requests/00000000-0000-0000-0000-000000000000/status")
+            .get(FAL_PROBE)
             .header("Authorization", format!("Key {key}")),
         ProviderId::Vaig => http
             .get("https://ai-gateway.vercel.sh/v1/models")
@@ -134,7 +148,9 @@ pub fn validate(provider: ProviderId, key: &str, secret: Option<&str>) -> Valida
             .header("Authorization", format!("Bearer {key}")),
         // /v1/get_result answers 404 whatever the key is, so it can never
         // distinguish a good key from a bad one. /v1/credits does.
-        ProviderId::Bfl => http.get("https://api.bfl.ai/v1/credits").header("x-key", key),
+        ProviderId::Bfl => http
+            .get("https://api.bfl.ai/v1/credits")
+            .header("x-key", key),
         ProviderId::Recraft => http
             .get("https://external.api.recraft.ai/v1/users/me")
             .header("Authorization", format!("Bearer {key}")),
@@ -142,10 +158,12 @@ pub fn validate(provider: ProviderId, key: &str, secret: Option<&str>) -> Valida
             let Some(secret) = secret.filter(|s| !s.trim().is_empty()) else {
                 return Validation::bad("Higgsfield needs both a key and a secret");
             };
-            http.get("https://api.higgsfield.ai/requests/00000000-0000-0000-0000-000000000000/status")
-                // Note the shape: `Key k:s`, not Bearer. Getting this wrong
-                // produces a 401 indistinguishable from a bad key.
-                .header("Authorization", format!("Key {key}:{secret}"))
+            http.get(
+                "https://api.higgsfield.ai/requests/00000000-0000-0000-0000-000000000000/status",
+            )
+            // Note the shape: `Key k:s`, not Bearer. Getting this wrong
+            // produces a 401 indistinguishable from a bad key.
+            .header("Authorization", format!("Key {key}:{secret}"))
         }
         ProviderId::Local => unreachable!("handled above"),
     };
@@ -154,13 +172,24 @@ pub fn validate(provider: ProviderId, key: &str, secret: Option<&str>) -> Valida
         Ok(r) => {
             let status = r.status().as_u16();
             let body = r.text().unwrap_or_default();
-            explain(status, &body, name)
+            match provider {
+                ProviderId::Fal => explain_fal(status, &body),
+                _ => explain(status, &body, name),
+            }
         }
-        Err(e) if e.is_timeout() => Validation::bad(format!("{name} did not respond in time")),
-        Err(e) if e.is_connect() => {
-            Validation::bad(format!("could not reach {name} — check your connection"))
-        }
-        Err(e) => Validation::bad(format!("could not reach {name}: {e}")),
+        Err(e) => explain_failure(e, name),
+    }
+}
+
+/// No answer at all. `without_url`, because this text is on the screen and the
+/// address of the Google probe has the key in it.
+fn explain_failure(e: reqwest::Error, name: &str) -> Validation {
+    if e.is_timeout() {
+        Validation::bad(format!("{name} did not respond in time"))
+    } else if e.is_connect() {
+        Validation::bad(format!("could not reach {name} — check your connection"))
+    } else {
+        Validation::bad(format!("could not reach {name}: {}", e.without_url()))
     }
 }
 
@@ -187,7 +216,35 @@ mod tests {
         // A 429 means the request authenticated and then hit a quota. Telling
         // the user their key is broken would send them to regenerate a key
         // that was fine.
-        assert!(explain(429, "", "fal.ai").ok);
+        assert!(explain(429, "", "OpenAI").ok);
+    }
+
+    #[test]
+    fn a_fal_rate_limit_proves_nothing_about_the_key() {
+        // Captured live with a made-up key, and the same answer with no key.
+        let v = explain_fal(
+            429,
+            r#"{"error":"Too Many Requests","message":"Rate limit exceeded"}"#,
+        );
+        assert!(!v.ok, "got: {}", v.detail);
+        assert!(v.detail.contains("try again"), "got: {}", v.detail);
+        assert!(!v.detail.contains("rejected"));
+    }
+
+    #[test]
+    fn a_typed_key_is_tested_without_being_stored_and_off_the_main_thread() {
+        let run = |provider: &str, key: Option<&str>| {
+            tauri::async_runtime::block_on(crate::commands::validate_key(
+                provider.into(),
+                key.map(String::from),
+            ))
+        };
+        // The typed value is the one under test, so a blank one asks nobody.
+        assert_eq!(run("fal", Some("  ")).unwrap().detail, "no key set");
+        // The blocking HTTP client panics on the async runtime itself. This goes
+        // through it, so it fails if the blocking thread is ever taken away.
+        assert!(run("local", None).is_ok());
+        assert!(run("nobody", None).is_err());
     }
 
     #[test]
@@ -207,6 +264,40 @@ mod tests {
         assert!(!broke.ok && !rejected.ok);
         assert_ne!(broke.detail, rejected.detail);
         assert!(broke.detail.contains("credit"));
+    }
+
+    #[test]
+    fn a_fal_account_without_money_is_not_a_bad_key() {
+        let v = explain(
+            403,
+            r#"{"detail":"User is locked. Reason: Exhausted balance."}"#,
+            "fal.ai",
+        );
+        assert!(!v.ok && v.detail.contains("no credit"), "got: {}", v.detail);
+        assert!(!explain(403, "", "fal.ai").detail.contains("no credit"));
+    }
+
+    #[test]
+    fn the_fal_probe_is_one_that_a_good_key_can_pass() {
+        // Answers captured live on 2027-01-02. The status of a request that does
+        // not exist is a 404, and a 404 never counts as a working key.
+        assert!(!explain(404, r#"{"status":"NOT_FOUND"}"#, "fal.ai").ok);
+        assert!(!FAL_PROBE.contains("/requests/"));
+        let wrong = r#"{"error":{"type":"authorization_error","message":"Invalid API key"}}"#;
+        assert!(explain(401, wrong, "fal.ai").detail.contains("rejected"));
+    }
+
+    #[test]
+    fn a_broken_connection_never_shows_the_key() {
+        // A server that hangs up: not a timeout, not a refused connection.
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/?key=SECRET", server.local_addr().unwrap());
+        std::thread::spawn(move || drop(server.accept()));
+        let e = client().unwrap().get(url).send().unwrap_err();
+        assert!(e.to_string().contains("SECRET"), "got: {e}");
+        let v = explain_failure(e, "Google");
+        assert!(v.detail.contains("could not reach Google"));
+        assert!(!v.detail.contains("SECRET"), "got: {}", v.detail);
     }
 
     #[test]

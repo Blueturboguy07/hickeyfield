@@ -193,10 +193,13 @@ export interface ValidationResult {
  */
 export async function validateKey(
   provider: string,
+  /** A typed key that is not stored yet. Without it, the stored key is tested. */
+  candidate?: string,
 ): Promise<ValidationResult | null> {
   try {
     const raw = await invoke<{ ok: boolean; detail?: string }>("validate_key", {
       provider,
+      candidate,
     });
     return { ok: Boolean(raw?.ok), detail: raw?.detail ?? "" };
   } catch {

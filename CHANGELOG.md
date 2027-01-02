@@ -4,6 +4,15 @@ Each release has a `## <version>` section. `scripts/publik-release.sh` puts the 
 release notes and in the update feed (`latest.json`), so the app shows it with the update.
 Older releases: https://github.com/Blueturboguy07/hickeyfield/releases
 
+## 0.1.8
+
+**New** - A simple first screen: three steps to your first picture. Open fal.ai, make a key, paste it.
+
+- The app tests the key at once. If it does not work, the app says why and what to do.
+- All other providers and the import of a `.env` file are behind "I have keys from other providers".
+- The test of a fal key in Settings is repaired too.
+- If you press Generate without a key, or with an empty fal account, the app says so in plain words. A button takes you to the right place.
+
 ## 0.1.7
 
 No new function. This version has newer libraries with security repairs, and its own build of FFmpeg from the official sources.

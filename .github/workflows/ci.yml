@@ -133,6 +133,10 @@ jobs:
       - name: publik gate unit test (shell)
         run: cargo test -p hickeyfield-tauri --lib --target ${{ matrix.target }} publik::tests
 
+      # What "Connect" on the first screen says about a key (src/validate.rs). No network: fixed answers.
+      - name: Key check unit tests (shell)
+        run: cargo test -p hickeyfield-tauri --lib --target ${{ matrix.target }} validate::tests
+
       # From the repo root, not from ui/. The Tauri CLI finds its project by
       # walking *down* for tauri.conf.json, and src-tauri is a sibling of ui —
       # so running it there fails with "Couldn't recognize the current folder

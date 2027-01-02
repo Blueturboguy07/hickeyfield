@@ -44,6 +44,7 @@ import {
 import {
   PROVIDER_CATALOG,
   isAppConfigured,
+  isMissingKey,
   type LocalEndpoints,
   type ProviderInfo,
 } from "./lib/providers";
@@ -497,6 +498,14 @@ export default function App() {
     setOverlay(null);
   }, []);
 
+  /** From "It works" to the first picture: a still is the quickest, cheapest start. */
+  const goToFirstPicture = useCallback(() => {
+    setOverlay(null);
+    if (useCases.some((u) => u.slug === "text-to-image")) setTab("text-to-image");
+    // After the overlay has given the focus back.
+    window.setTimeout(() => document.getElementById("prompt-input")?.focus(), 0);
+  }, [useCases]);
+
   // "Report a Bug": the button stands directly left of Settings.
   const settingsButton = useRef<HTMLButtonElement>(null);
   useEffect(() => PublikReport.mount({ before: settingsButton.current }), []);
@@ -570,6 +579,16 @@ export default function App() {
         <ResultsFeed
           error={submitError}
           onDismissError={() => setSubmitError(null)}
+          // With Ollama running, or with a key that no model here uses yet, the
+          // app counts as set up, so Generate is pressed and refused.
+          onSetup={
+            submitError && isMissingKey(submitError)
+              ? () => {
+                  setSubmitError(null);
+                  setOverlay("onboarding");
+                }
+              : undefined
+          }
           jobs={jobs}
           selectedId={selectedId}
           onSelect={setSelectedId}
@@ -612,6 +631,7 @@ export default function App() {
         open={overlay === "onboarding"}
         onClose={() => setOverlay(null)}
         onSkip={skipOnboarding}
+        onFirstPicture={goToFirstPicture}
         catalog={catalog}
         states={states}
         local={local}

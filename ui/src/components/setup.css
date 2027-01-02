@@ -94,6 +94,148 @@
   gap: var(--space-300);
 }
 
+/* ── First screen: one key, three steps ─────────────────────────────────── */
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-500);
+  width: min(680px, 100%);
+  /* Centred in a large window; `auto` falls back to the top in a small one. */
+  margin: auto;
+}
+
+.start-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+}
+
+.start-title {
+  margin: 0;
+  font-family: var(--font-brand);
+  font-size: var(--text-h-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+}
+
+.start-lead {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.start-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-250);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: start-step;
+}
+
+.start-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-400);
+  padding: var(--space-400);
+  border-radius: var(--radius-400);
+  background: var(--bg-secondary-strong);
+  box-shadow: var(--shadow-raised);
+  counter-increment: start-step;
+}
+
+.start-step::before {
+  content: counter(start-step);
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--text-brand);
+  font-family: var(--font-brand);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.start-step-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-150);
+}
+
+.start-step-title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+
+.start-step-note,
+.start-status {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  /* A keychain may answer with one long word. */
+  overflow-wrap: anywhere;
+}
+
+/* --text-secondary is under 4.5:1 on this surface, too faint for the only
+ * instructions a new person gets. */
+.start-step-note {
+  color: var(--light-70);
+}
+
+.start-step-note strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.start-status[data-tone="ok"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-200);
+  color: var(--success);
+  font-weight: 600;
+}
+
+.start-status[data-tone="bad"] {
+  color: var(--danger);
+}
+
+.start-field,
+.start-done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-250);
+}
+
+.start-done {
+  justify-content: space-between;
+}
+
+.start-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.start .link-button,
+.setup .setup-back {
+  font-size: var(--text-sm);
+}
+
+.setup-back {
+  align-self: flex-start;
+}
+
 /* ── Bulk import ────────────────────────────────────────────────────────── */
 
 .env-textarea {
