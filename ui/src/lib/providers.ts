@@ -273,3 +273,22 @@ export function keyProblem(detail: string): KeyProblem {
 export const isMissingKey = (refusal: string): boolean =>
   refusal.includes("no key is set for that provider") ||
   refusal.includes("add a key for one of");
+
+/** fal refuses each request of an account with no money with these words (403, seen in public reports of other people). */
+export const isNoMoney = (refusal: string): boolean =>
+  /exhausted balance|top up your balance/i.test(refusal);
+
+/**
+ * A refusal in words for a person who never used a key before. Only the two
+ * refusals that a new person meets: everything else stays as the provider
+ * wrote it, because that is more specific than a paraphrase.
+ */
+export const plainRefusal = (refusal: string): string =>
+  isMissingKey(refusal)
+    ? "This model needs a key that is not in the app yet."
+    : isNoMoney(refusal)
+      ? "Your fal account has no money. Add some at fal, then press Generate again."
+      : refusal;
+
+/** Where a person adds credit at fal (fal.ai/docs, "What happens when my credits run out?"). */
+export const FAL_BILLING_URL = "https://fal.ai/dashboard/billing";

@@ -1,5 +1,7 @@
 import { forwardRef } from "react";
 import type { JobSet } from "../types";
+import { openExternal } from "../api";
+import { FAL_BILLING_URL, isNoMoney, plainRefusal } from "../lib/providers";
 import { isRunning, QUEUE_EXPECTATION } from "../lib/status";
 import { EmptyState } from "./EmptyState";
 import { ResultCard } from "./ResultCard";
@@ -46,9 +48,10 @@ export const ResultsFeed = forwardRef<
       {error ? (
         // role="alert" so a screen reader announces a refusal the user did not
         // scroll to. The provider's own wording is shown verbatim: it is far
-        // more specific than anything we could paraphrase.
+        // more specific than anything we could paraphrase. Two refusals that a
+        // new person meets have plain words (plainRefusal).
         <div className="feed-error" role="alert">
-          <p className="feed-error-text">{error}</p>
+          <p className="feed-error-text">{plainRefusal(error)}</p>
           {onSetup ? (
             <button
               type="button"
@@ -56,6 +59,15 @@ export const ResultsFeed = forwardRef<
               onClick={onSetup}
             >
               Add a key
+            </button>
+          ) : null}
+          {isNoMoney(error) ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-primary feed-error-setup"
+              onClick={() => void openExternal(FAL_BILLING_URL)}
+            >
+              Add money at fal
             </button>
           ) : null}
           {onDismissError ? (

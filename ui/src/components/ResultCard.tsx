@@ -7,6 +7,7 @@ import {
   posterFor,
   ratioFromAspectLabel,
 } from "../lib/media";
+import { plainRefusal } from "../lib/providers";
 import { isFailure, isRunning, statusLabel } from "../lib/status";
 import { RainbowPlaceholder, StatusLine } from "./Loader";
 import { AlertIcon } from "./Icons";
@@ -91,7 +92,9 @@ export function ResultCard({
               {statusLabel(job.status)}
             </span>
             <span className="result-card-failed-body">
-              {job.failReason ?? "The provider rejected this generation."}
+              {job.failReason
+                ? plainRefusal(job.failReason)
+                : "The provider rejected this generation."}
             </span>
           </span>
         ) : first ? (

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { openExternal, setKey, validateKey } from "../api";
-import { keyProblem, type KeyProblem, type ProviderInfo } from "../lib/providers";
+import {
+  FAL_BILLING_URL,
+  keyProblem,
+  type KeyProblem,
+  type ProviderInfo,
+} from "../lib/providers";
 import { CheckIcon, ExternalIcon } from "./Icons";
 import { SecretInput } from "./ProviderRow";
-
-/** Where a person adds credit at fal (fal.ai/docs, "What happens when my credits run out?"). */
-const FAL_BILLING_URL = "https://fal.ai/dashboard/billing";
 
 type Status =
   | { kind: "idle" }
