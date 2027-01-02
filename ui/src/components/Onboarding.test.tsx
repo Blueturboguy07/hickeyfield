@@ -29,11 +29,11 @@ const on = {
   onChanged: vi.fn(),
 };
 
-const render = (open = true) =>
+const render = (open = true, hasKey = false) =>
   act(async () =>
     root.render(
       // A new onClose on each render, as the app does it.
-      <Onboarding open={open} {...on} onClose={() => on.onClose()} catalog={PROVIDER_CATALOG} states={[]} local={null} />,
+      <Onboarding open={open} {...on} onClose={() => on.onClose()} catalog={PROVIDER_CATALOG} states={hasKey ? [{ provider: "fal", hasKey, hasSecret: false, needsKey: true, needsSecret: false }] : []} local={null} />,
     ),
   );
 const text = () => host.textContent ?? "";
@@ -111,6 +111,19 @@ describe("the first screen", () => {
     expect(setKey).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["could not reach fal.ai — check your connection", "Check your internet connection"],
+    ["fal.ai is having problems — try again shortly", "fal does not answer right now"],
+  ])("keeps a stored key when nobody could check the new one: %s", async (detail, shown) => {
+    await render(true, true);
+    answers(false, detail);
+    await type(KEY);
+    await press("Connect");
+    expect(text()).toContain(shown);
+    expect(text()).toContain("The key from before stays saved.");
+    expect(setKey).not.toHaveBeenCalled();
+  });
+
   it("does not let a late refusal touch a newer key", async () => {
     let refuse!: (v: { ok: boolean; detail: string }) => void;
     vi.mocked(validateKey).mockReturnValueOnce(new Promise((r) => (refuse = r)));
@@ -141,7 +154,7 @@ describe("the first screen", () => {
     await press("I have keys from other providers");
     expect(host.querySelector("textarea")).not.toBeNull();
     expect(host.querySelectorAll(".provider-row")).toHaveLength(8);
-    expect(text()).toContain("Local — the free tier");
+    expect(text()).toContain("cannot make pictures or videos with them today");
     await render(false);
     await render(true);
     expect(host.querySelectorAll(".start-step")).toHaveLength(3);

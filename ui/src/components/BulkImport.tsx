@@ -130,7 +130,7 @@ export function BulkImport({
             </p>
           ) : (
             <p className="import-line" data-tone="bad">
-              Nothing recognised in that text.
+              No key was stored.
             </p>
           )}
 

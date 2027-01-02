@@ -1328,9 +1328,8 @@ fn priced_routes(id: &str) -> Vec<(Route, CostModel)> {
                 first_usd: None,
             },
         )],
-        // Open weights, so a detected local ComfyUI serves it for nothing. That
-        // is the one genuinely free tier in the roster and only a native app can
-        // offer it.
+        // Open weights, so a local ComfyUI could serve it for nothing. Not
+        // offered: there is no client for it (`ProviderId::has_adapter`).
         "z_image" => vec![(
             Route::noted(
                 ProviderId::Local,
@@ -2290,7 +2289,12 @@ mod tests {
         unroutable.sort_unstable();
         assert_eq!(
             unroutable,
-            ["image_background_remover", "nano_banana", "outpaint"],
+            [
+                "image_background_remover",
+                "nano_banana",
+                "outpaint",
+                "z_image"
+            ],
             "the set of unroutable models changed"
         );
     }

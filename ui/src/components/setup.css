@@ -500,11 +500,6 @@
   background: var(--success);
 }
 
-.local-status-note {
-  color: var(--text-tertiary);
-  font-size: var(--text-xs);
-}
-
 .path-display {
   margin: 0;
   padding: var(--space-300);

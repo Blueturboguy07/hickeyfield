@@ -4,6 +4,15 @@ Each release has a `## <version>` section. `scripts/publik-release.sh` puts the 
 release notes and in the update feed (`latest.json`), so the app shows it with the update.
 Older releases: https://github.com/Blueturboguy07/hickeyfield/releases
 
+## 0.1.9
+
+**Repaired** - Generate uses your fal key at the first press. Before, the app refused it for many models until you chose another route.
+
+- A new key never replaces a good one without a test. This is true for Save in Settings and for the import of a `.env` file.
+- Each key says what it can do today. Pictures and videos need a fal key. A Higgsfield key works for some models.
+- "Keep it" in the delete question no longer opens Settings.
+- The Tab key stays in the open window.
+
 ## 0.1.8
 
 **New** - A simple first screen: three steps to your first picture. Open fal.ai, make a key, paste it.

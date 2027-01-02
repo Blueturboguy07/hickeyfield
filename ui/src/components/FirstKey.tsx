@@ -3,6 +3,7 @@ import { openExternal, setKey, validateKey } from "../api";
 import {
   FAL_BILLING_URL,
   keyProblem,
+  mayStore,
   type KeyProblem,
   type ProviderInfo,
 } from "../lib/providers";
@@ -15,7 +16,8 @@ type Status =
   | { kind: "ok" }
   /** The keychain refused the write. */
   | { kind: "not-saved"; detail: string }
-  | { kind: "bad"; problem: KeyProblem };
+  /** `kept`: the key from before is still the stored one. */
+  | { kind: "bad"; problem: KeyProblem; kept?: boolean };
 
 /** What is wrong and what to do, for a person who never used a key before. */
 const PROBLEM_TEXT: Record<KeyProblem, string> = {
@@ -25,7 +27,7 @@ const PROBLEM_TEXT: Record<KeyProblem, string> = {
     "The key is right, but your fal account has no money. Add some at fal, then try again.",
   offline:
     "Hickeyfield cannot reach fal. Check your internet connection, then try again.",
-  busy: "fal does not answer right now. Your key is saved. Try again in a minute.",
+  busy: "fal does not answer right now. Try again in a minute.",
   unknown:
     "Hickeyfield could not check the key. It is saved, so you can try again or go on.",
 };
@@ -71,8 +73,8 @@ export function FirstKey({
     // ready: Generate would fail instead of leading back here.
     const res = await validateKey(info.slug, key);
     const problem = res?.ok ? null : keyProblem(res?.detail ?? "");
-    if (problem === "rejected") {
-      setStatus({ kind: "bad", problem });
+    if (!mayStore(problem, hasKey)) {
+      setStatus({ kind: "bad", problem: problem!, kept: hasKey });
       return;
     }
     try {
@@ -90,7 +92,7 @@ export function FirstKey({
       setStatus({ kind: "ok" });
     }
     onChanged();
-  }, [draft, testing, info.slug, onChanged]);
+  }, [draft, testing, hasKey, info.slug, onChanged]);
 
   // Enter in the field connects; the next Enter must go on, not do nothing.
   useEffect(() => {
@@ -193,6 +195,11 @@ export function FirstKey({
             ) : status.kind === "bad" ? (
               <p className="start-status" data-tone="bad" role="alert">
                 {PROBLEM_TEXT[status.problem]}{" "}
+                {status.kept
+                  ? "The key from before stays saved."
+                  : status.problem === "busy"
+                    ? "Your key is saved."
+                    : null}{" "}
                 {status.problem === "no-credit" ? <BillingLink /> : null}
               </p>
             ) : status.kind === "not-saved" ? (

@@ -19,6 +19,7 @@ export function GenerateButton({
   estimate,
   pending,
   blockedReason,
+  routeProblem = null,
   needsSetup = false,
   onSubmit,
   onSetup,
@@ -26,6 +27,8 @@ export function GenerateButton({
   estimate: CostEstimate | null;
   pending: boolean;
   blockedReason: string | null;
+  /** Why the chosen model cannot run with the stored keys. */
+  routeProblem?: string | null;
   /** No provider is usable — nothing can be generated at any price. */
   needsSetup?: boolean;
   onSubmit: () => void;
@@ -43,12 +46,12 @@ export function GenerateButton({
           onClick={onSetup}
           aria-describedby="generate-note"
         >
-          <span className="generate-label">Add a provider key</span>
+          <span className="generate-label">Add a fal key</span>
           <KeyIcon size={16} className="generate-spark" />
         </button>
         <p id="generate-note" className="generate-note">
-          Hickeyfield generates with your own keys. Nothing can run until one is
-          set.
+          Today Hickeyfield makes pictures and videos with your own fal key. A
+          Higgsfield key works for some models.
         </p>
       </div>
     );
@@ -70,7 +73,9 @@ export function GenerateButton({
         </span>
       </button>
       <p id="generate-note" className="generate-note">
-        {blockedReason ?? note ?? ""}
+        {blockedReason ??
+          (routeProblem ? `${routeProblem}. Or pick another model.` : note) ??
+          ""}
       </p>
     </div>
   );

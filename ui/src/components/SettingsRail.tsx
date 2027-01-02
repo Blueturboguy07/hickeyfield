@@ -166,6 +166,9 @@ export function SettingsRail({
             estimate={estimate}
             pending={pending}
             blockedReason={blockedReason}
+            routeProblem={
+              route?.available === false ? route.unavailableReason : null
+            }
             needsSetup={needsSetup}
             onSubmit={onSubmit}
             onSetup={onOpenSetup}

@@ -229,8 +229,8 @@ where
 mod tests {
     use super::*;
 
-    /// Deliberately mixes providers we can execute (fal, Higgsfield, Local)
-    /// with one we cannot (Vaig), because the interesting bug lives exactly
+    /// Deliberately mixes providers we can execute (fal, Higgsfield) with two
+    /// we cannot (Vaig, Local), because the interesting bug lives exactly
     /// there: Vaig is the *cheapest* and the *unreachable* one, which is also
     /// true in the real registry.
     fn routes() -> Vec<Route> {

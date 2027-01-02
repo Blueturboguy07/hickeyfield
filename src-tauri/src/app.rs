@@ -594,10 +594,7 @@ mod tests {
             // None here is ambiguous. Match on the same arms instead — this is
             // a spelling check against the match above, deliberately manual so
             // that adding an arm there fails here until it is mirrored.
-            let implemented = matches!(
-                p,
-                ProviderId::Fal | ProviderId::Higgsfield | ProviderId::Local
-            );
+            let implemented = matches!(p, ProviderId::Fal | ProviderId::Higgsfield);
             assert_eq!(
                 p.has_adapter(),
                 implemented,
@@ -608,12 +605,11 @@ mod tests {
     }
 
     #[test]
-    fn local_is_reachable_without_a_credential() {
-        // Local claims an adapter and needs no key, which is the combination
-        // that makes the free tier real. If it ever needs one, the README's
-        // free-tier promise is broken.
-        assert!(ProviderId::Local.has_adapter());
-        assert!(!ProviderId::Local.needs_key());
+    fn local_has_no_client() {
+        // Claiming one offered Z Image as free, and then every try failed with
+        // "no credentials for Local — add a key in Settings".
+        assert!(client_for("local:z-image").is_none());
+        assert!(!ProviderId::Local.has_adapter());
     }
 
     #[test]
@@ -639,8 +635,6 @@ mod tests {
 
     #[test]
     fn local_needs_no_credential() {
-        // The genuinely free tier. If this ever starts requiring a key, the
-        // free-tier promise in the README is broken.
         assert!(!ProviderId::Local.needs_key());
     }
 }

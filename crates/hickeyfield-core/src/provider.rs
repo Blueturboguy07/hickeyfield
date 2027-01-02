@@ -76,7 +76,8 @@ impl ProviderId {
     ///
     /// **This is deliberately separate from [`Self::needs_key`].** Holding a key
     /// is necessary but not sufficient: the shell's `client_for` implements fal
-    /// and Higgsfield today and returns `None` for the rest. Without this
+    /// and Higgsfield today and returns `None` for the rest, `Local` included.
+    /// The UI has the same list (`canGenerate` in ui/src/lib/providers.ts). Without this
     /// distinction the resolver happily picks the cheapest *reachable* route,
     /// which for several models is Vercel AI Gateway — and the user who has just
     /// added a Vaig key is then told "no credentials for Vercel AI Gateway — add
@@ -88,10 +89,7 @@ impl ProviderId {
     /// `app::tests::has_adapter_matches_the_clients_actually_implemented` fails
     /// loudly if they drift.
     pub fn has_adapter(self) -> bool {
-        matches!(
-            self,
-            ProviderId::Fal | ProviderId::Higgsfield | ProviderId::Local
-        )
+        matches!(self, ProviderId::Fal | ProviderId::Higgsfield)
     }
 
     /// `Local` is the only provider that never needs a credential.

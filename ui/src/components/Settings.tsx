@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { publikChoice, publikSetChoice, type KeyState, type PublikChoice } from "../api";
 import {
   PRIMARY_PROVIDER,
+  keyedProviders,
   localStatusLabel,
   type LocalEndpoints,
   type ProviderInfo,
@@ -54,15 +55,8 @@ export function Settings({
     }
   };
 
-  const providers = useMemo(() => {
-    const keyed = catalog.filter((p) => p.needsKey || p.needsSecret);
-    // The recommended provider stays pinned to the top here too, so the row
-    // people most often need is in the same place on both screens.
-    return [
-      ...keyed.filter((p) => p.slug === PRIMARY_PROVIDER),
-      ...keyed.filter((p) => p.slug !== PRIMARY_PROVIDER),
-    ];
-  }, [catalog]);
+  // The same order as on the first screen.
+  const providers = useMemo(() => keyedProviders(catalog), [catalog]);
 
   const stateFor = (slug: string) =>
     states.find((s) => s.provider === slug) ?? null;
@@ -109,8 +103,8 @@ export function Settings({
           <div className="setup-block-head">
             <h3 className="setup-heading">Local endpoints</h3>
             <p className="setup-sub">
-              Detected on this machine. Free, keyless, and never leaves the
-              computer.
+              Hickeyfield finds ComfyUI and Ollama on this computer, but it
+              cannot make pictures or videos with them today.
             </p>
           </div>
           <div

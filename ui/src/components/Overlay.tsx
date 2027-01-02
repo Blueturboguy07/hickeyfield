@@ -55,6 +55,8 @@ export function Overlay({
       <button
         type="button"
         className="overlay-backdrop"
+        // For the mouse only. The keyboard has Escape and the close button.
+        tabIndex={-1}
         aria-label={`Close ${title}`}
         onClick={onClose}
       />
