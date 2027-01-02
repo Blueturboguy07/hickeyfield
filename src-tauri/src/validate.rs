@@ -106,9 +106,16 @@ fn explain(status: u16, body: &str, provider: &str) -> Validation {
 /// fal's catalogue counts the requests of an address before it looks at the key:
 /// a wrong key, and even no key at all, gets a 429 there (seen live on
 /// 2027-01-02). So at fal a 429 proves nothing, and "It works" would be a guess.
+/// The same is true for each answer that is not about the key, such as a 404
+/// after fal moves the address: a wrong key would take the place of a good one.
 fn explain_fal(status: u16, body: &str) -> Validation {
-    let status = if status == 429 { 503 } else { status };
-    explain(status, body, ProviderId::Fal.display_name())
+    let name = ProviderId::Fal.display_name();
+    let v = explain(status, body, name);
+    if matches!(status, 200..=299 | 401..=403) || v.detail.contains("rejected this key") {
+        v
+    } else {
+        explain(503, "", name)
+    }
 }
 
 fn client() -> Option<reqwest::blocking::Client> {
@@ -245,6 +252,18 @@ mod tests {
         assert!(!v.ok, "got: {}", v.detail);
         assert!(v.detail.contains("try again"), "got: {}", v.detail);
         assert!(!v.detail.contains("rejected"));
+    }
+
+    #[test]
+    fn a_fal_answer_that_is_not_about_the_key_never_costs_a_stored_key() {
+        for status in [404, 422, 451] {
+            let v = explain_fal(status, r#"{"detail":"Not Found"}"#);
+            assert!(!v.ok && !v.may_replace(), "{status}: {}", v.detail);
+        }
+        // What fal does say about a key still counts.
+        assert!(explain_fal(200, "").ok);
+        assert!(explain_fal(401, "").detail.contains("rejected this key"));
+        assert!(explain_fal(403, "Exhausted balance").may_replace());
     }
 
     #[test]
